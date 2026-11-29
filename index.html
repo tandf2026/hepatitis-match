@@ -24,17 +24,25 @@
     .btn-primary { display: block; width: 100%; background: #0E5346; color: #fff; text-align: center; padding: 14px; border-radius: 8px; font-size: 16px; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.2s; }
     .btn-primary:active { opacity: 0.8; }
     .btn-secondary { background: #fff; color: #0E5346; border: 1px solid #0E5346; margin-top: 16px; }
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #111; }
-    .form-group input:not([type="checkbox"]), .form-group select { width: 100%; padding: 12px; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 15px; background: #FAFAFA; }
-    .form-group input:focus, .form-group select:focus { border-color: #0E5346; outline: none; background: #fff; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 10px; color: #111; }
+    .form-group input[type="number"], .form-group input[type="text"] { width: 100%; padding: 12px; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 15px; background: #FAFAFA; }
+    .form-group input:focus { border-color: #0E5346; outline: none; background: #fff; }
     
     .form-section-title { font-size: 15px; color: #0E5346; font-weight: bold; margin: 24px 0 16px 0; padding-bottom: 8px; border-bottom: 1px dashed #ddd; }
     .form-section-title:first-child { margin-top: 0; }
 
-    .checkbox-group { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; background: #FAFAFA; border: 1px solid #E0E0E0; border-radius: 8px; }
-    .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #333; cursor: pointer; }
-    .checkbox-label input { width: 16px; height: 16px; accent-color: #0E5346; }
+    /* 选项平铺样式 */
+    .flat-select-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    .flat-btn { padding: 10px 16px; background: #FAFAFA; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 14px; color: #333; cursor: pointer; transition: all 0.2s; flex: 1 1 auto; text-align: center; min-width: 80px; }
+    .flat-btn.active { background: #0E5346; color: #fff; border-color: #0E5346; font-weight: 500; }
+
+    /* 多选框平铺样式 */
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #333; cursor: pointer; background: #FAFAFA; border: 1px solid #E0E0E0; padding: 10px 16px; border-radius: 8px; transition: all 0.2s; flex: 1 1 auto; justify-content: center; min-width: 80px; }
+    .checkbox-label input { display: none; } /* 隐藏原生复选框，用背景色代替 */
+    .checkbox-label.active { background: #0E5346; color: #fff; border-color: #0E5346; }
+    .checkbox-label.active::before { content: "✓ "; font-weight: bold; }
 
     .criteria-box { background: #f9f9f9; border-radius: 8px; padding: 12px; margin: 12px 0; text-align: left; font-size: 13px; line-height: 1.8; color: #444; white-space: pre-wrap; }
     .criteria-title { font-weight: bold; margin-bottom: 6px; color: #333; }
@@ -111,15 +119,25 @@
       alert("系统加载失败，请刷新重试。");
     });
 
+    // 单选按钮点击逻辑
+    function selectFlat(fieldKey, value, btnElement) {
+      document.getElementById(fieldKey).value = value;
+      const group = btnElement.parentElement;
+      const btns = group.querySelectorAll('.flat-btn');
+      btns.forEach(b => b.classList.remove('active'));
+      btnElement.classList.add('active');
+      // 触发联动事件
+      document.getElementById(fieldKey).dispatchEvent(new Event('change'));
+    }
+
+    // 动态渲染表单
     function renderDynamicForm(activeProjects, fields) {
       let neededKeys = new Set(); 
       
-      // 1. 首先把配置了 alwaysShow = true 的字段强制加进来
       fields.forEach(f => {
         if (f.alwaysShow) neededKeys.add(f.key);
       });
 
-      // 2. 再把当前项目规则里需要的字段加进来
       activeProjects.forEach(p => {
         let rules = [];
         try {
@@ -152,8 +170,6 @@
           let isBaseRequired = (f.key === 'age' || f.key === 'sex');
           let reqMark = isBaseRequired ? '<span style="color:red">*</span>' : '';
           let unitStr = f.unit ? ` (${f.unit})` : '';
-          
-          // 【关键核心】：如果配置了 showWhen（触发前提），无论如何初始都先隐藏
           let hideClass = f.showWhen ? 'hide' : '';
           
           if (f.key === 'bmi') {
@@ -170,14 +186,19 @@
           if (f.type === 'number') {
             html += `<input type="number" id="${f.key}" placeholder="选填，没查可不填">`;
           } else if (f.type === 'select') {
-            html += `<select id="${f.key}"><option value="">请选择(选填)</option>`;
-            f.options.forEach(opt => { html += `<option value="${opt}">${opt}</option>`; });
-            html += `</select>`;
+            // 改为平铺按钮组
+            html += `<div class="flat-select-group">`;
+            html += `<input type="hidden" id="${f.key}" value="">`;
+            f.options.forEach(opt => {
+              html += `<button type="button" class="flat-btn" onclick="selectFlat('${f.key}', '${opt}', this)">${opt}</button>`;
+            });
+            html += `</div>`;
           } else if (f.type === 'checkbox') {
+            // 多选平铺，美化样式
             html += `<div class="checkbox-group">`;
             f.options.forEach(opt => {
               let idStr = opt === "无" ? `id="none_${f.key}"` : "";
-              html += `<label class="checkbox-label"><input type="checkbox" name="${f.key}" value="${opt}" ${idStr}> ${opt}</label>`;
+              html += `<label class="checkbox-label"><input type="checkbox" name="${f.key}" value="${opt}" ${idStr}> <span>${opt}</span></label>`;
             });
             html += `</div>`;
           }
@@ -187,7 +208,7 @@
 
       container.innerHTML = html;
       
-      // 绑定联动事件
+      // 绑定 showWhen 联动
       fields.forEach(f => {
         if (f.showWhen) {
           const depEl = document.getElementById(f.showWhen.key);
@@ -200,14 +221,21 @@
                 targetEl.classList.remove('hide');
               } else {
                 targetEl.classList.add('hide');
+                // 清空值
                 if (inputEl) inputEl.value = ''; 
+                if (f.type === 'select') {
+                  targetEl.querySelectorAll('.flat-btn').forEach(b => b.classList.remove('active'));
+                }
+                if (f.type === 'checkbox') {
+                  targetEl.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; cb.parentElement.classList.remove('active'); });
+                }
               }
             });
           }
         }
       });
 
-      // 多选“无”互斥逻辑
+      // 多选“无”互斥 + 选中高亮
       fields.forEach(f => {
         if (f.type === 'checkbox') {
           const noneCb = document.getElementById(`none_${f.key}`);
@@ -215,12 +243,19 @@
             const checkboxes = document.querySelectorAll(`input[name="${f.key}"]`);
             checkboxes.forEach(cb => {
               cb.addEventListener('change', function() {
+                if (this.checked) this.parentElement.classList.add('active');
+                else this.parentElement.classList.remove('active');
+
                 if (this.value === '无' && this.checked) {
                   checkboxes.forEach(other => {
-                    if (other.value !== '无') other.checked = false;
+                    if (other.value !== '无') {
+                      other.checked = false;
+                      other.parentElement.classList.remove('active');
+                    }
                   });
                 } else if (this.value !== '无' && this.checked) {
                   noneCb.checked = false;
+                  noneCb.parentElement.classList.remove('active');
                 }
               });
             });
@@ -228,7 +263,7 @@
         }
       });
 
-      // BMI 计算逻辑
+      // BMI 计算
       const heightEl = document.getElementById('height');
       const weightEl = document.getElementById('weight');
       const bmiEl = document.getElementById('bmi');
@@ -285,7 +320,7 @@
         p.age = parseFloat(ageEl.value);
         p.sex = sexEl.value;
 
-        // 收集单值字段
+        // 收集数据
         document.querySelectorAll('#dynamic-form input:not([type="checkbox"]), #dynamic-form select').forEach(el => {
           if (!el.id || el.id === 'age' || el.id === 'sex') return;
           if (el.closest('.form-group').classList.contains('hide')) return; 
@@ -296,9 +331,9 @@
           p[el.id] = val;
         });
 
-        // 收集多选框的值
         const checkboxGroups = new Set(Array.from(document.querySelectorAll('#dynamic-form input[type="checkbox"]')).map(cb => cb.name));
         checkboxGroups.forEach(name => {
+          if (document.getElementById(`group_${name}`)?.classList.contains('hide')) return;
           const checked = Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(cb => cb.value);
           if (checked.length > 0) p[name] = checked;
         });
