@@ -2,29 +2,34 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>字段库可视化生成器 (分类+联动+多选)</title>
+  <title>字段库可视化生成器 (四大分类)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, sans-serif; background: #f4f6f8; color: #333; padding: 20px; line-height: 1.5; }
     .container { max-width: 1400px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
     h1 { font-size: 20px; color: #0E5346; margin-bottom: 10px; }
     .desc { font-size: 13px; color: #666; margin-bottom: 20px; background: #e6f2ef; padding: 10px; border-radius: 6px; }
+    
     .field-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; background: #f9f9f9; padding: 10px; border-radius: 8px; border: 1px solid #eee; }
     .field-row input, .field-row select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; outline: none; }
     .field-row input:focus, .field-row select:focus { border-color: #0E5346; }
+    
     .w-key { width: 100px; font-weight: bold; color: #0E5346; }
     .w-label { width: 150px; }
-    .w-group { width: 120px; background-color: #fffdf5; }
-    .w-type { width: 90px; }
+    .w-group { width: 130px; background-color: #fffdf5; color: #d97706; font-weight: bold; }
+    .w-type { width: 80px; }
     .w-unit { width: 80px; }
-    .w-options { width: 180px; }
+    .w-options { width: 150px; }
+    
     .dep-group { display: flex; gap: 6px; background: #e6f2ef; padding: 6px 10px; border-radius: 6px; align-items: center; font-size: 12px; color: #0E5346;}
     .w-dep-key { width: 100px; }
     .w-dep-val { width: 70px; }
+
     .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; }
     .btn-add { background: #e6f2ef; color: #0E5346; margin-bottom: 20px; width: 100%; padding: 12px; font-size: 15px; border: 1px dashed #0E5346; }
     .btn-del { background: #ffe6e6; color: #cc0000; padding: 8px 12px; margin-left: auto;}
     .btn-gen { background: #0E5346; color: #fff; width: 100%; padding: 14px; font-size: 16px; margin-top: 20px; cursor: pointer; border-radius: 8px; }
+    
     .result-box { margin-top: 20px; display: none; }
     pre { background: #282c34; color: #abb2bf; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; max-height: 500px; }
     .btn-copy { background: #0078d4; color: #fff; margin-top: 10px; width: 100%; padding: 12px; border-radius: 4px; border: none; cursor: pointer; font-size: 15px; font-weight: bold; }
@@ -33,7 +38,10 @@
 </head>
 <body>
 <div class="container">
-  <h1>字段库可视化生成器</h1>
+  <h1>字段库可视化生成器 (四大分类)</h1>
+  <div class="desc">
+    💡 提示：已按照您的要求，预设了四大分类：“个人基本信息”、“乙肝病史及治疗情况”、“其他检验指标”、“既往病史”。
+  </div>
   
   <div id="fields-container"></div>
   <button class="btn btn-add" onclick="addRow()">+ 添加新字段</button>
@@ -47,25 +55,54 @@
 </div>
 
 <script>
-  const defaultGroups = ["个人基本信息", "检验指标", "影像及病理检查", "治疗史", "病史及排除项", "其他"];
+  // 更新为你指定的四大分类
+  const defaultGroups = ["个人基本信息", "乙肝病史及治疗情况", "其他检验指标", "既往病史"];
+  
   let datalist = `<datalist id="groupList">${defaultGroups.map(g => `<option value="${g}">`).join('')}</datalist>`;
   document.body.insertAdjacentHTML('beforeend', datalist);
 
+  // 内置数据已按分类排好
   const initialData = [
     { key: "age", label: "年龄", group: "个人基本信息", type: "number", unit: "岁" },
     { key: "sex", label: "性别", group: "个人基本信息", type: "select", options: ["男", "女"] },
     { key: "height", label: "身高", group: "个人基本信息", type: "number", unit: "cm" },
     { key: "weight", label: "体重", group: "个人基本信息", type: "number", unit: "kg" },
-    { key: "bmi", label: "BMI", group: "个人基本信息", type: "number" },
+    { key: "bmi", label: "BMI", group: "个人基本信息", type: "number", unit: "kg/m²" },
 
-    { key: "hbeag", label: "乙肝e抗原", group: "检验指标", type: "select", options: ["阳性", "阴性", "不清楚"] },
-    { key: "hbsag", label: "乙肝表面抗原", group: "检验指标", type: "number", unit: "IU/mL" },
-    { key: "hbv_dna_status", label: "DNA状态", group: "检验指标", type: "select", options: ["检测到", "检测不到", "不清楚"] },
-    { key: "hbv_dna_value", label: "DNA定量", group: "检验指标", type: "number", unit: "IU/mL", showWhen: { key: "hbv_dna_status", value: "检测到" } },
-    { key: "alt", label: "谷丙转氨酶", group: "检验指标", type: "number", unit: "U/L" },
-    
-    { key: "comorbidities", label: "合并疾病", group: "病史及排除项", type: "checkbox", options: ["高血压", "糖尿病", "冠心病", "肾脏疾病", "自身免疫病", "精神类疾病", "无"] },
-    { key: "cirrhosis", label: "肝硬化", group: "病史及排除项", type: "select", options: ["是", "否"] }
+    { key: "hbeag", label: "乙肝e抗原(HBeAg)", group: "乙肝病史及治疗情况", type: "select", options: ["阳性", "阴性", "不清楚"] },
+    { key: "hbsag", label: "乙肝表面抗原(HBsAg)", group: "乙肝病史及治疗情况", type: "number", unit: "IU/mL" },
+    { key: "hbv_dna_status", label: "HBV DNA 状态", group: "乙肝病史及治疗情况", type: "select", options: ["检测到", "检测不到", "不清楚"] },
+    { key: "hbv_dna_value", label: "HBV DNA 定量", group: "乙肝病史及治疗情况", type: "number", unit: "IU/mL", showWhen: { key: "hbv_dna_status", value: "检测到" } },
+    { key: "chb_history", label: "确诊慢性乙肝病史", group: "乙肝病史及治疗情况", type: "select", options: ["≥6个月", "<6个月"] },
+    { key: "avt_status", label: "抗病毒治疗史", group: "乙肝病史及治疗情况", type: "select", options: ["初治(从未抗病毒)", "经治(服用单药)", "经治(服用两种药物)"] },
+    { key: "avt_duration", label: "当前抗病毒方案时长", group: "乙肝病史及治疗情况", type: "select", options: ["<3月", "3-6月", "≥6月", ">1年"] },
+    { key: "used_nas", label: "是否服用过核苷(酸)类似物", group: "乙肝病史及治疗情况", type: "select", options: ["是", "否"] },
+
+    { key: "alt", label: "谷丙转氨酶(ALT)", group: "其他检验指标", type: "number", unit: "U/L" },
+    { key: "tbil", label: "总胆红素(TBIL)", group: "其他检验指标", type: "number", unit: "μmol/L" },
+    { key: "alb", label: "白蛋白(ALB)", group: "其他检验指标", type: "number", unit: "g/L" },
+    { key: "plt", label: "血小板(PLT)", group: "其他检验指标", type: "number", unit: "10^9/L" },
+    { key: "anc", label: "中性粒细胞绝对值(ANC)", group: "其他检验指标", type: "number", unit: "10^9/L" },
+    { key: "wbc", label: "白细胞计数(WBC)", group: "其他检验指标", type: "number", unit: "10^9/L" },
+    { key: "hb", label: "血红蛋白(Hb)", group: "其他检验指标", type: "number", unit: "g/L" },
+    { key: "inr", label: "凝血酶原时间国际标准化比值(INR)", group: "其他检验指标", type: "number", unit: "比值" },
+    { key: "hba1c", label: "糖化血红蛋白(HbA1c)", group: "其他检验指标", type: "number", unit: "%" },
+    { key: "egfr", label: "肾小球滤过率(eGFR)", group: "其他检验指标", type: "number", unit: "mL/min" },
+    { key: "liver_stiffness", label: "肝硬度值(FibroScan)", group: "其他检验指标", type: "number", unit: "kPa" },
+    { key: "qtcf", label: "心电图QTcF间期", group: "其他检验指标", type: "number", unit: "ms" },
+
+    { key: "comorbidities", label: "既往是否有其他合并疾病？", group: "既往病史", type: "checkbox", options: ["高血压", "糖尿病", "冠心病", "肾脏疾病", "自身免疫病", "精神类疾病", "无"] },
+    { key: "cirrhosis", label: "肝硬化", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "hcc", label: "肝癌或疑似肝癌", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "other_liver_disease", label: "合并其他慢性肝病(自免肝/脂肪肝等)", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "severe_cvd", label: "严重心血管疾病", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "uncontrolled_htn", label: "未受控制的高血压", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "malignancy_history", label: "5年内恶性肿瘤史", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "severe_infection", label: "14天内严重感染或接种疫苗", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "recent_surgery", label: "3个月内进行过大手术", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "other_trial", label: "6个月内参加过其他临床试验", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "pregnancy", label: "处于妊娠或哺乳期", group: "既往病史", type: "select", options: ["是", "否"] },
+    { key: "substance_abuse", label: "有药物或酒精滥用史", group: "既往病史", type: "select", options: ["是", "否"] }
   ];
 
   function addRow(data = null) {
