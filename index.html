@@ -124,7 +124,6 @@
       alert("系统加载失败，请刷新重试。");
     });
 
-    // 【核心逻辑】：分组 + 联动
     function renderDynamicForm(activeProjects, fields) {
       let neededKeys = new Set(['age', 'sex']); 
       
@@ -140,6 +139,11 @@
         } catch(e) {}
         rules.forEach(r => neededKeys.add(r.field));
       });
+
+      // 只要有项目用到 bmi，或者有身高体重，就确保 bmi 被渲染
+      if (neededKeys.has('bmi') || (neededKeys.has('height') && neededKeys.has('weight'))) {
+        neededKeys.add('bmi');
+      }
 
       if (!neededKeys.has('comorbidities')) {
         document.getElementById('comorbidity_wrapper').style.display = 'none';
@@ -165,9 +169,17 @@
           let reqMark = isBaseRequired ? '<span style="color:red">*</span>' : '';
           let unitStr = f.unit ? ` (${f.unit})` : '';
           
-          // 如果字段有 showWhen，初始设为隐藏
           let hideClass = f.showWhen ? 'hide' : '';
           
+          // 【特殊处理】：如果是 BMI，不可编辑，且显示为只读
+          if (f.key === 'bmi') {
+            html += `<div class="form-group" id="group_bmi">
+              <label>${f.label}${unitStr} <span style="color:#0E5346; font-size:12px;">(系统自动计算)</span></label>
+              <input type="text" id="bmi" readonly placeholder="填完身高体重自动计算" style="background:#e6f2ef; color:#0E5346; font-weight:bold;">
+            </div>`;
+            return;
+          }
+
           html += `<div class="form-group ${hideClass}" id="group_${f.key}">
             <label>${f.label}${unitStr} ${reqMark}</label>`;
             
@@ -197,12 +209,32 @@
                 targetEl.classList.remove('hide');
               } else {
                 targetEl.classList.add('hide');
-                if (inputEl) inputEl.value = ''; // 隐藏时清空之前填的值
+                if (inputEl) inputEl.value = ''; 
               }
             });
           }
         }
       });
+
+      // 绑定 BMI 自动计算事件
+      const heightEl = document.getElementById('height');
+      const weightEl = document.getElementById('weight');
+      const bmiEl = document.getElementById('bmi');
+      
+      if (heightEl && weightEl && bmiEl) {
+        const calcBmi = () => {
+          const h = parseFloat(heightEl.value);
+          const w = parseFloat(weightEl.value);
+          if (h > 0 && w > 0) {
+            const bmi = (w / ((h / 100) ** 2)).toFixed(1);
+            bmiEl.value = bmi;
+          } else {
+            bmiEl.value = '';
+          }
+        };
+        heightEl.addEventListener('input', calcBmi);
+        weightEl.addEventListener('input', calcBmi);
+      }
     }
 
     function switchView(viewId) {
@@ -258,10 +290,10 @@
         p.age = parseFloat(ageEl.value);
         p.sex = sexEl.value;
 
+        // 收集所有的动态表单值
         document.querySelectorAll('#dynamic-form input, #dynamic-form select').forEach(el => {
           if (!el.id || el.id === 'age' || el.id === 'sex') return;
-          // 如果所在的父级被隐藏了，说明未触发条件，直接跳过
-          if (el.closest('.form-group').classList.contains('hide')) return;
+          if (el.closest('.form-group').classList.contains('hide')) return; // 跳过隐藏的
           
           let val = el.value;
           if (val === "") return; 
@@ -269,12 +301,13 @@
           p[el.id] = val;
         });
 
-        const comorbidities = Array.from(document.querySelectorAll('input[name="comorbidity"]:checked')).map(cb => cb.value);
-        if (comorbidities.length > 0) p.comorbidities = comorbidities;
-
+        // 强制确保计算出来的 BMI 进入匹配数据池
         if (p.height > 0 && p.weight > 0) {
           p.bmi = parseFloat((p.weight / ((p.height / 100) ** 2)).toFixed(1));
         }
+
+        const comorbidities = Array.from(document.querySelectorAll('input[name="comorbidity"]:checked')).map(cb => cb.value);
+        if (comorbidities.length > 0) p.comorbidities = comorbidities;
 
         const activeProjects = allProjects.filter(x => x.status === 'active');
         let matchedHtml = '';
