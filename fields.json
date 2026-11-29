@@ -64,6 +64,7 @@
       "6月-1年",
       ">1年"
     ],
+    "alwaysShow": true,
     "showWhen": {
       "key": "zhiliao",
       "value": "治疗中"
@@ -78,6 +79,7 @@
       "单药",
       "双药"
     ],
+    "alwaysShow": true,
     "showWhen": {
       "key": "zhiliao",
       "value": "治疗中"
@@ -106,6 +108,7 @@
       "停药6月-1年",
       "停药>1年"
     ],
+    "alwaysShow": true,
     "showWhen": {
       "key": "zhiliao2",
       "value": "是"
@@ -149,6 +152,7 @@
     "group": "检验指标",
     "type": "number",
     "unit": "IU/mL",
+    "alwaysShow": true,
     "showWhen": {
       "key": "hbvdna_status",
       "value": "检出"
@@ -167,7 +171,8 @@
     "label": "肝硬度值",
     "group": "影像及病理检查",
     "type": "number",
-    "unit": "kPa"
+    "unit": "kPa",
+    "alwaysShow": true
   },
   {
     "key": "history",
