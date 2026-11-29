@@ -1,42 +1,199 @@
 [
-  { "key": "age", "label": "年龄", "group": "个人基本信息", "type": "number", "unit": "岁" },
-  { "key": "sex", "label": "性别", "group": "个人基本信息", "type": "select", "options": ["男", "女"] },
-  { "key": "height", "label": "身高", "group": "个人基本信息", "type": "number", "unit": "cm" },
-  { "key": "weight", "label": "体重", "group": "个人基本信息", "type": "number", "unit": "kg" },
-  { "key": "bmi", "label": "BMI", "group": "个人基本信息", "type": "number", "unit": "kg/m²" },
-
-  { "key": "hbeag", "label": "乙肝e抗原(HBeAg)", "group": "乙肝病史及治疗情况", "type": "select", "options": ["阳性", "阴性", "不清楚"] },
-  { "key": "hbsag", "label": "乙肝表面抗原(HBsAg)", "group": "乙肝病史及治疗情况", "type": "number", "unit": "IU/mL" },
-  { "key": "hbv_dna_status", "label": "HBV DNA 状态", "group": "乙肝病史及治疗情况", "type": "select", "options": ["检测到", "检测不到", "不清楚"] },
-  { "key": "hbv_dna_value", "label": "HBV DNA 定量", "group": "乙肝病史及治疗情况", "type": "number", "unit": "IU/mL", "showWhen": { "key": "hbv_dna_status", "value": "检测到" } },
-  { "key": "chb_history", "label": "确诊慢性乙肝病史", "group": "乙肝病史及治疗情况", "type": "select", "options": ["≥6个月", "<6个月"] },
-  { "key": "avt_status", "label": "抗病毒治疗史", "group": "乙肝病史及治疗情况", "type": "select", "options": ["初治(从未抗病毒)", "经治(服用单药)", "经治(服用两种药物)"] },
-  { "key": "avt_duration", "label": "当前抗病毒方案时长", "group": "乙肝病史及治疗情况", "type": "select", "options": ["<3月", "3-6月", "≥6月", ">1年"] },
-  { "key": "used_nas", "label": "是否服用过核苷(酸)类似物", "group": "乙肝病史及治疗情况", "type": "select", "options": ["是", "否"] },
-
-  { "key": "alt", "label": "谷丙转氨酶(ALT)", "group": "其他检验指标", "type": "number", "unit": "U/L" },
-  { "key": "tbil", "label": "总胆红素(TBIL)", "group": "其他检验指标", "type": "number", "unit": "μmol/L" },
-  { "key": "alb", "label": "白蛋白(ALB)", "group": "其他检验指标", "type": "number", "unit": "g/L" },
-  { "key": "plt", "label": "血小板(PLT)", "group": "其他检验指标", "type": "number", "unit": "10^9/L" },
-  { "key": "anc", "label": "中性粒细胞绝对值(ANC)", "group": "其他检验指标", "type": "number", "unit": "10^9/L" },
-  { "key": "wbc", "label": "白细胞计数(WBC)", "group": "其他检验指标", "type": "number", "unit": "10^9/L" },
-  { "key": "hb", "label": "血红蛋白(Hb)", "group": "其他检验指标", "type": "number", "unit": "g/L" },
-  { "key": "inr", "label": "凝血酶原时间国际标准化比值(INR)", "group": "其他检验指标", "type": "number", "unit": "比值" },
-  { "key": "hba1c", "label": "糖化血红蛋白(HbA1c)", "group": "其他检验指标", "type": "number", "unit": "%" },
-  { "key": "egfr", "label": "肾小球滤过率(eGFR)", "group": "其他检验指标", "type": "number", "unit": "mL/min" },
-  { "key": "liver_stiffness", "label": "肝硬度值(FibroScan)", "group": "其他检验指标", "type": "number", "unit": "kPa" },
-  { "key": "qtcf", "label": "心电图QTcF间期", "group": "其他检验指标", "type": "number", "unit": "ms" },
-
-  { "key": "comorbidities", "label": "既往是否有其他合并疾病？", "group": "既往病史", "type": "checkbox", "options": ["高血压", "糖尿病", "冠心病", "肾脏疾病", "自身免疫病", "精神类疾病", "无"] },
-  { "key": "cirrhosis", "label": "肝硬化", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "hcc", "label": "肝癌或疑似肝癌", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "other_liver_disease", "label": "合并其他慢性肝病(自免肝/脂肪肝等)", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "severe_cvd", "label": "严重心血管疾病", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "uncontrolled_htn", "label": "未受控制的高血压", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "malignancy_history", "label": "5年内恶性肿瘤史", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "severe_infection", "label": "14天内严重感染或接种疫苗", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "recent_surgery", "label": "3个月内进行过大手术", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "other_trial", "label": "6个月内参加过其他临床试验", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "pregnancy", "label": "处于妊娠或哺乳期", "group": "既往病史", "type": "select", "options": ["是", "否"] },
-  { "key": "substance_abuse", "label": "有药物或酒精滥用史", "group": "既往病史", "type": "select", "options": ["是", "否"] }
+  {
+    "key": "age",
+    "label": "年龄",
+    "group": "个人基本信息",
+    "type": "number",
+    "unit": "岁"
+  },
+  {
+    "key": "sex",
+    "label": "性别",
+    "group": "个人基本信息",
+    "type": "select",
+    "options": [
+      "男",
+      "女"
+    ]
+  },
+  {
+    "key": "height",
+    "label": "身高",
+    "group": "个人基本信息",
+    "type": "number",
+    "unit": "cm"
+  },
+  {
+    "key": "weight",
+    "label": "体重",
+    "group": "个人基本信息",
+    "type": "number",
+    "unit": "kg"
+  },
+  {
+    "key": "bmi",
+    "label": "BMI",
+    "group": "个人基本信息",
+    "type": "number"
+  },
+  {
+    "key": "zhiliao",
+    "label": "乙肝治疗情况",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "未治疗",
+      "治疗中"
+    ]
+  },
+  {
+    "key": "zhiliaotiime",
+    "label": "治疗时长",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "<3月",
+      "3-6月",
+      "6月-1年",
+      ">1年"
+    ],
+    "showWhen": {
+      "key": "zhiliao",
+      "value": "治疗中"
+    }
+  },
+  {
+    "key": "drug",
+    "label": "治疗药物",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "单药",
+      "双药"
+    ],
+    "showWhen": {
+      "key": "zhiliao",
+      "value": "治疗中"
+    }
+  },
+  {
+    "key": "hbeag",
+    "label": "HBeAg",
+    "group": "检验指标",
+    "type": "select",
+    "options": [
+      "阴性",
+      "阳性",
+      "不清楚"
+    ]
+  },
+  {
+    "key": "hbsag",
+    "label": "HBsAg定量",
+    "group": "检验指标",
+    "type": "number"
+  },
+  {
+    "key": "hbvdna.status",
+    "label": "HBV DNA状态",
+    "group": "检验指标",
+    "type": "select",
+    "options": [
+      "未检出",
+      "检出",
+      "不清楚"
+    ]
+  },
+  {
+    "key": "hbvdna",
+    "label": "HBV DNA",
+    "group": "检验指标",
+    "type": "number",
+    "showWhen": {
+      "key": "hbvdna.status",
+      "value": "检出"
+    }
+  },
+  {
+    "key": "alt",
+    "label": "ALT",
+    "group": "检验指标",
+    "type": "number"
+  },
+  {
+    "key": "kpa",
+    "label": "肝硬度值",
+    "group": "影像及病理检查",
+    "type": "number"
+  },
+  {
+    "key": "history",
+    "label": "既往慢性肝病史",
+    "group": "病史及排除项",
+    "type": "checkbox",
+    "options": [
+      "肝硬化",
+      "酒精性肝病",
+      "自身免疫性肝病",
+      "中度及以上脂肪肝",
+      "肝癌",
+      "无"
+    ]
+  },
+  {
+    "key": "history2",
+    "label": "其他慢性病史",
+    "group": "病史及排除项",
+    "type": "checkbox",
+    "options": [
+      "哮喘",
+      "肾病综合征",
+      "自身免疫性疾病",
+      "高血压",
+      "糖尿病",
+      "心衰",
+      "心绞痛",
+      "脑卒中",
+      "精神疾病",
+      "恶性肿瘤病史",
+      "无"
+    ]
+  },
+  {
+    "key": "history3",
+    "label": "既往是否参加乙肝药物临床试验",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "zhiliao2",
+    "label": "是否注射过干扰素",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "zhiliao3",
+    "label": "干扰素停药时长",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "使用中",
+      "停药<3月",
+      "停药3-6月",
+      "停药6月-1年",
+      "停药>1年"
+    ],
+    "showWhen": {
+      "key": "zhiliao2",
+      "value": "是"
+    }
+  }
 ]
