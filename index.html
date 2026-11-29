@@ -95,6 +95,7 @@
     let allProjects = [];
     let fieldDefs = [];
 
+    // 1. 加载数据
     Promise.all([
       fetch('projects.json?v=' + Date.now()).then(res => res.json()),
       fetch('fields.json?v=' + Date.now()).then(res => res.json())
@@ -111,9 +112,16 @@
       alert("系统加载失败，请刷新重试。");
     });
 
+    // 2. 动态渲染表单
     function renderDynamicForm(activeProjects, fields) {
-      let neededKeys = new Set(['age', 'sex']); 
+      let neededKeys = new Set(); 
       
+      // 把你在后台配置了“强制显示”的字段加进来
+      fields.forEach(f => {
+        if (f.alwaysShow) neededKeys.add(f.key);
+      });
+
+      // 把后台项目规则里需要的字段加进来
       activeProjects.forEach(p => {
         let rules = [];
         try {
@@ -127,17 +135,9 @@
         rules.forEach(r => neededKeys.add(r.field));
       });
 
-      if (neededKeys.has('bmi') || (neededKeys.has('height') && neededKeys.has('weight'))) {
-        neededKeys.add('bmi');
-      }
-
-      // 只要有合并疾病的规则，或者默认包含了它
-      if (neededKeys.has('comorbidities')) {
-        // 确保渲染
-      }
-
       const filteredFields = fields.filter(f => neededKeys.has(f.key));
 
+      // 按分类聚合
       const groupedFields = {};
       filteredFields.forEach(f => {
         const groupName = f.group || '其他指标';
@@ -155,10 +155,13 @@
           let isBaseRequired = (f.key === 'age' || f.key === 'sex');
           let reqMark = isBaseRequired ? '<span style="color:red">*</span>' : '';
           let unitStr = f.unit ? ` (${f.unit})` : '';
+          
+          // 如果有触发前提（showWhen），初始必定隐藏
           let hideClass = f.showWhen ? 'hide' : '';
           
+          // BMI 特殊处理
           if (f.key === 'bmi') {
-            html += `<div class="form-group" id="group_bmi">
+            html += `<div class="form-group ${hideClass}" id="group_bmi">
               <label>${f.label}${unitStr} <span style="color:#0E5346; font-size:12px;">(系统自动计算)</span></label>
               <input type="text" id="bmi" readonly placeholder="填完身高体重自动计算" style="background:#e6f2ef; color:#0E5346; font-weight:bold;">
             </div>`;
@@ -175,7 +178,6 @@
             f.options.forEach(opt => { html += `<option value="${opt}">${opt}</option>`; });
             html += `</select>`;
           } else if (f.type === 'checkbox') {
-            // 【新增多选支持】
             html += `<div class="checkbox-group">`;
             f.options.forEach(opt => {
               let idStr = opt === "无" ? `id="none_${f.key}"` : "";
@@ -189,7 +191,7 @@
 
       container.innerHTML = html;
       
-      // 绑定联动事件
+      // 绑定 showWhen 联动事件
       fields.forEach(f => {
         if (f.showWhen) {
           const depEl = document.getElementById(f.showWhen.key);
@@ -198,17 +200,22 @@
           
           if (depEl && targetEl) {
             depEl.addEventListener('change', function() {
-              if (this.value === f.showWhen.value) targetEl.classList.remove('hide');
-              else {
+              if (this.value === f.showWhen.value) {
+                targetEl.classList.remove('hide');
+              } else {
                 targetEl.classList.add('hide');
                 if (inputEl) inputEl.value = ''; 
+                // 如果隐藏的是多选，清空多选
+                if (f.type === 'checkbox') {
+                   document.querySelectorAll(`input[name="${f.key}"]`).forEach(cb => cb.checked = false);
+                }
               }
             });
           }
         }
       });
 
-      // 【新增多选“无”互斥逻辑】
+      // 多选“无”互斥逻辑
       fields.forEach(f => {
         if (f.type === 'checkbox') {
           const noneCb = document.getElementById(`none_${f.key}`);
@@ -229,7 +236,7 @@
         }
       });
 
-      // BMI 计算逻辑
+      // 绑定 BMI 计算
       const heightEl = document.getElementById('height');
       const weightEl = document.getElementById('weight');
       const bmiEl = document.getElementById('bmi');
@@ -274,6 +281,7 @@
       alert("微信号已复制：" + text + "\n请打开微信搜索添加");
     }
 
+    // 3. 匹配执行逻辑
     function doMatch() {
       try {
         const p = {};
@@ -286,7 +294,7 @@
         p.age = parseFloat(ageEl.value);
         p.sex = sexEl.value;
 
-        // 收集单值字段
+        // 收集单值数据（跳过隐藏的）
         document.querySelectorAll('#dynamic-form input:not([type="checkbox"]), #dynamic-form select').forEach(el => {
           if (!el.id || el.id === 'age' || el.id === 'sex') return;
           if (el.closest('.form-group').classList.contains('hide')) return; 
@@ -297,13 +305,15 @@
           p[el.id] = val;
         });
 
-        // 收集多选框的值
+        // 收集多选数据（跳过隐藏的）
         const checkboxGroups = new Set(Array.from(document.querySelectorAll('#dynamic-form input[type="checkbox"]')).map(cb => cb.name));
         checkboxGroups.forEach(name => {
+          if (document.getElementById(`group_${name}`)?.classList.contains('hide')) return;
           const checked = Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(cb => cb.value);
           if (checked.length > 0) p[name] = checked;
         });
 
+        // 确保算出来的 BMI 进入数据池
         if (p.height > 0 && p.weight > 0) {
           p.bmi = parseFloat((p.weight / ((p.height / 100) ** 2)).toFixed(1));
         }
@@ -331,6 +341,7 @@
 
           let matchedIncDesc = [], matchedExcDesc = [];
 
+          // 判定入选
           incRules.forEach(rule => {
             const val = p[rule.field];
             if (val === undefined) { isUnknown = true; return; }
@@ -346,6 +357,7 @@
             if (pass && rule.desc) matchedIncDesc.push(rule.desc);
           });
 
+          // 判定排除
           excRules.forEach(rule => {
             const val = p[rule.field];
             if (val === undefined) return; 
@@ -353,7 +365,6 @@
 
             let hit = false;
             if (Array.isArray(val)) {
-              // 【核心修改】：如果是数组（多选框），只要包含该值就算命中
               if (val.includes(rule.value)) hit = true;
             } else {
               if (rule.op === 'eq' && String(val) === String(rule.value)) hit = true;
