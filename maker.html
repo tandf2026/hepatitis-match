@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>字段库可视化生成器 (分类+联动+多选)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, sans-serif; background: #f4f6f8; color: #333; padding: 20px; line-height: 1.5; }
+    .container { max-width: 1400px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    h1 { font-size: 20px; color: #0E5346; margin-bottom: 10px; }
+    .desc { font-size: 13px; color: #666; margin-bottom: 20px; background: #e6f2ef; padding: 10px; border-radius: 6px; }
+    .field-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; background: #f9f9f9; padding: 10px; border-radius: 8px; border: 1px solid #eee; }
+    .field-row input, .field-row select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; outline: none; }
+    .field-row input:focus, .field-row select:focus { border-color: #0E5346; }
+    .w-key { width: 100px; font-weight: bold; color: #0E5346; }
+    .w-label { width: 150px; }
+    .w-group { width: 120px; background-color: #fffdf5; }
+    .w-type { width: 90px; }
+    .w-unit { width: 80px; }
+    .w-options { width: 180px; }
+    .dep-group { display: flex; gap: 6px; background: #e6f2ef; padding: 6px 10px; border-radius: 6px; align-items: center; font-size: 12px; color: #0E5346;}
+    .w-dep-key { width: 100px; }
+    .w-dep-val { width: 70px; }
+    .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; }
+    .btn-add { background: #e6f2ef; color: #0E5346; margin-bottom: 20px; width: 100%; padding: 12px; font-size: 15px; border: 1px dashed #0E5346; }
+    .btn-del { background: #ffe6e6; color: #cc0000; padding: 8px 12px; margin-left: auto;}
+    .btn-gen { background: #0E5346; color: #fff; width: 100%; padding: 14px; font-size: 16px; margin-top: 20px; cursor: pointer; border-radius: 8px; }
+    .result-box { margin-top: 20px; display: none; }
+    pre { background: #282c34; color: #abb2bf; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; max-height: 500px; }
+    .btn-copy { background: #0078d4; color: #fff; margin-top: 10px; width: 100%; padding: 12px; border-radius: 4px; border: none; cursor: pointer; font-size: 15px; font-weight: bold; }
+    .hide { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>字段库可视化生成器</h1>
+  
+  <div id="fields-container"></div>
+  <button class="btn btn-add" onclick="addRow()">+ 添加新字段</button>
+  <button class="btn btn-gen" onclick="generateJSON()">生成 JSON 代码</button>
+
+  <div class="result-box" id="result-box">
+    <h3 style="font-size: 15px; margin-top: 10px;">👇 复制下面全部代码，替换 fields.json 里的内容</h3>
+    <pre id="json-output"></pre>
+    <button class="btn-copy" onclick="copyCode()">一键复制代码</button>
+  </div>
+</div>
+
+<script>
+  const defaultGroups = ["个人基本信息", "检验指标", "影像及病理检查", "治疗史", "病史及排除项", "其他"];
+  let datalist = `<datalist id="groupList">${defaultGroups.map(g => `<option value="${g}">`).join('')}</datalist>`;
+  document.body.insertAdjacentHTML('beforeend', datalist);
+
+  const initialData = [
+    { key: "age", label: "年龄", group: "个人基本信息", type: "number", unit: "岁" },
+    { key: "sex", label: "性别", group: "个人基本信息", type: "select", options: ["男", "女"] },
+    { key: "height", label: "身高", group: "个人基本信息", type: "number", unit: "cm" },
+    { key: "weight", label: "体重", group: "个人基本信息", type: "number", unit: "kg" },
+    { key: "bmi", label: "BMI", group: "个人基本信息", type: "number" },
+
+    { key: "hbeag", label: "乙肝e抗原", group: "检验指标", type: "select", options: ["阳性", "阴性", "不清楚"] },
+    { key: "hbsag", label: "乙肝表面抗原", group: "检验指标", type: "number", unit: "IU/mL" },
+    { key: "hbv_dna_status", label: "DNA状态", group: "检验指标", type: "select", options: ["检测到", "检测不到", "不清楚"] },
+    { key: "hbv_dna_value", label: "DNA定量", group: "检验指标", type: "number", unit: "IU/mL", showWhen: { key: "hbv_dna_status", value: "检测到" } },
+    { key: "alt", label: "谷丙转氨酶", group: "检验指标", type: "number", unit: "U/L" },
+    
+    { key: "comorbidities", label: "合并疾病", group: "病史及排除项", type: "checkbox", options: ["高血压", "糖尿病", "冠心病", "肾脏疾病", "自身免疫病", "精神类疾病", "无"] },
+    { key: "cirrhosis", label: "肝硬化", group: "病史及排除项", type: "select", options: ["是", "否"] }
+  ];
+
+  function addRow(data = null) {
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    
+    let keyVal = data ? data.key : '';
+    let labelVal = data ? data.label : '';
+    let groupVal = data && data.group ? data.group : '';
+    let typeVal = data ? data.type : 'number';
+    let unitVal = data && data.unit ? data.unit : '';
+    let optionsVal = data && data.options ? data.options.join(', ') : '';
+    let depKeyVal = data && data.showWhen ? data.showWhen.key : '';
+    let depValVal = data && data.showWhen ? data.showWhen.value : '';
+
+    row.innerHTML = `
+      <input type="text" class="w-key" placeholder="英文标识" value="${keyVal}">
+      <input type="text" class="w-label" placeholder="中文名称" value="${labelVal}">
+      <input type="text" class="w-group" placeholder="分类" list="groupList" value="${groupVal}">
+      <select class="w-type" onchange="toggleOptions(this)">
+        <option value="number" ${typeVal === 'number' ? 'selected' : ''}>数字</option>
+        <option value="select" ${typeVal === 'select' ? 'selected' : ''}>单选下拉</option>
+        <option value="checkbox" ${typeVal === 'checkbox' ? 'selected' : ''}>多选框</option>
+      </select>
+      <input type="text" class="w-unit" placeholder="单位" value="${unitVal}">
+      <input type="text" class="w-options ${typeVal === 'number' ? 'hide' : ''}" placeholder="选项(逗号隔开)" value="${optionsVal}">
+      
+      <div class="dep-group">
+        <span>联动:</span>
+        <input type="text" class="w-dep-key" placeholder="前置key" value="${depKeyVal}">
+        <span>等</span>
+        <input type="text" class="w-dep-val" placeholder="值" value="${depValVal}">
+      </div>
+      <button class="btn btn-del" onclick="this.parentElement.remove()">删除</button>
+    `;
+    document.getElementById('fields-container').appendChild(row);
+  }
+
+  function toggleOptions(selectEl) {
+    const row = selectEl.parentElement;
+    const optionsInput = row.querySelector('.w-options');
+    if (selectEl.value === 'number') optionsInput.classList.add('hide');
+    else optionsInput.classList.remove('hide');
+  }
+
+  function generateJSON() {
+    const rows = document.querySelectorAll('.field-row');
+    let result = [];
+
+    for (let row of rows) {
+      const key = row.querySelector('.w-key').value.trim();
+      const label = row.querySelector('.w-label').value.trim();
+      const group = row.querySelector('.w-group').value.trim();
+      const type = row.querySelector('.w-type').value;
+      const unit = row.querySelector('.w-unit').value.trim();
+      const optionsStr = row.querySelector('.w-options').value.trim();
+      const depKey = row.querySelector('.w-dep-key').value.trim();
+      const depVal = row.querySelector('.w-dep-val').value.trim();
+
+      if (key && label) {
+        let obj = { key: key, label: label };
+        if (group) obj.group = group;
+        obj.type = type;
+        if (unit) obj.unit = unit;
+        if (type !== 'number' && optionsStr) {
+          obj.options = optionsStr.split(/[,，]/).map(s => s.trim()).filter(s => s);
+        }
+        if (depKey && depVal) {
+          obj.showWhen = { key: depKey, value: depVal };
+        }
+        result.push(obj);
+      }
+    }
+
+    document.getElementById('json-output').textContent = JSON.stringify(result, null, 2);
+    document.getElementById('result-box').style.display = 'block';
+  }
+
+  function copyCode() {
+    navigator.clipboard.writeText(document.getElementById('json-output').textContent).then(() => alert("已复制！"));
+  }
+  
+  window.onload = () => {
+    initialData.forEach(data => addRow(data));
+  };
+</script>
+</body>
+</html>
