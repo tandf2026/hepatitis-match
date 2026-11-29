@@ -6,7 +6,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, sans-serif; background: #f4f6f8; color: #333; padding: 20px; line-height: 1.5; }
-    .container { max-width: 1400px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .container { max-width: 1500px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
     h1 { font-size: 20px; color: #0E5346; margin-bottom: 10px; }
     .desc { font-size: 13px; color: #666; margin-bottom: 20px; background: #e6f2ef; padding: 10px; border-radius: 6px; }
     
@@ -15,14 +15,15 @@
     .field-row input:focus, .field-row select:focus { border-color: #0E5346; }
     
     .w-key { width: 100px; font-weight: bold; color: #0E5346; }
-    .w-label { width: 150px; }
+    .w-label { width: 140px; }
     .w-group { width: 130px; background-color: #fffdf5; color: #d97706; font-weight: bold; }
     .w-type { width: 80px; }
-    .w-unit { width: 80px; }
+    .w-unit { width: 70px; }
     .w-options { width: 150px; }
+    .w-always { width: 100px; color: #0E5346; font-weight: bold; background-color: #e6f2ef;}
     
-    .dep-group { display: flex; gap: 6px; background: #e6f2ef; padding: 6px 10px; border-radius: 6px; align-items: center; font-size: 12px; color: #0E5346;}
-    .w-dep-key { width: 100px; }
+    .dep-group { display: flex; gap: 6px; background: #f0f0f0; padding: 6px 10px; border-radius: 6px; align-items: center; font-size: 12px; color: #333;}
+    .w-dep-key { width: 90px; }
     .w-dep-val { width: 70px; }
 
     .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; }
@@ -40,7 +41,9 @@
 <div class="container">
   <h1>字段库可视化生成器 (四大分类)</h1>
   <div class="desc">
-    💡 提示：已按照您的要求，预设了四大分类：“个人基本信息”、“乙肝病史及治疗情况”、“其他检验指标”、“既往病史”。
+    💡 提示：<br>
+    1. <b>显示方式</b>：基础指标（如年龄、身高、DNA状态）建议选“强制显示”，这样无论当前项目是否用到都会展示；其他指标选“按需显示”。<br>
+    2. <b>联动</b>：如果选了A才显示B（比如DNA检测到才填定量），在B的联动填A的key和触发值。强制显示的字段也能完美适用联动前提。
   </div>
   
   <div id="fields-container"></div>
@@ -55,24 +58,23 @@
 </div>
 
 <script>
-  // 更新为你指定的四大分类
   const defaultGroups = ["个人基本信息", "乙肝病史及治疗情况", "其他检验指标", "既往病史"];
   
   let datalist = `<datalist id="groupList">${defaultGroups.map(g => `<option value="${g}">`).join('')}</datalist>`;
   document.body.insertAdjacentHTML('beforeend', datalist);
 
-  // 内置数据已按分类排好
+  // 默认数据：把基础信息标记为 alwaysShow: true
   const initialData = [
-    { key: "age", label: "年龄", group: "个人基本信息", type: "number", unit: "岁" },
-    { key: "sex", label: "性别", group: "个人基本信息", type: "select", options: ["男", "女"] },
-    { key: "height", label: "身高", group: "个人基本信息", type: "number", unit: "cm" },
-    { key: "weight", label: "体重", group: "个人基本信息", type: "number", unit: "kg" },
-    { key: "bmi", label: "BMI", group: "个人基本信息", type: "number", unit: "kg/m²" },
+    { key: "age", label: "年龄", group: "个人基本信息", type: "number", unit: "岁", alwaysShow: true },
+    { key: "sex", label: "性别", group: "个人基本信息", type: "select", options: ["男", "女"], alwaysShow: true },
+    { key: "height", label: "身高", group: "个人基本信息", type: "number", unit: "cm", alwaysShow: true },
+    { key: "weight", label: "体重", group: "个人基本信息", type: "number", unit: "kg", alwaysShow: true },
+    { key: "bmi", label: "BMI", group: "个人基本信息", type: "number", unit: "kg/m²", alwaysShow: true },
 
-    { key: "hbeag", label: "乙肝e抗原(HBeAg)", group: "乙肝病史及治疗情况", type: "select", options: ["阳性", "阴性", "不清楚"] },
-    { key: "hbsag", label: "乙肝表面抗原(HBsAg)", group: "乙肝病史及治疗情况", type: "number", unit: "IU/mL" },
-    { key: "hbv_dna_status", label: "HBV DNA 状态", group: "乙肝病史及治疗情况", type: "select", options: ["检测到", "检测不到", "不清楚"] },
-    { key: "hbv_dna_value", label: "HBV DNA 定量", group: "乙肝病史及治疗情况", type: "number", unit: "IU/mL", showWhen: { key: "hbv_dna_status", value: "检测到" } },
+    { key: "hbeag", label: "乙肝e抗原(HBeAg)", group: "乙肝病史及治疗情况", type: "select", options: ["阳性", "阴性", "不清楚"], alwaysShow: true },
+    { key: "hbsag", label: "乙肝表面抗原(HBsAg)", group: "乙肝病史及治疗情况", type: "number", unit: "IU/mL", alwaysShow: true },
+    { key: "hbv_dna_status", label: "HBV DNA 状态", group: "乙肝病史及治疗情况", type: "select", options: ["检测到", "检测不到", "不清楚"], alwaysShow: true },
+    { key: "hbv_dna_value", label: "HBV DNA 定量", group: "乙肝病史及治疗情况", type: "number", unit: "IU/mL", alwaysShow: true, showWhen: { key: "hbv_dna_status", value: "检测到" } },
     { key: "chb_history", label: "确诊慢性乙肝病史", group: "乙肝病史及治疗情况", type: "select", options: ["≥6个月", "<6个月"] },
     { key: "avt_status", label: "抗病毒治疗史", group: "乙肝病史及治疗情况", type: "select", options: ["初治(从未抗病毒)", "经治(服用单药)", "经治(服用两种药物)"] },
     { key: "avt_duration", label: "当前抗病毒方案时长", group: "乙肝病史及治疗情况", type: "select", options: ["<3月", "3-6月", "≥6月", ">1年"] },
@@ -91,7 +93,7 @@
     { key: "liver_stiffness", label: "肝硬度值(FibroScan)", group: "其他检验指标", type: "number", unit: "kPa" },
     { key: "qtcf", label: "心电图QTcF间期", group: "其他检验指标", type: "number", unit: "ms" },
 
-    { key: "comorbidities", label: "既往是否有其他合并疾病？", group: "既往病史", type: "checkbox", options: ["高血压", "糖尿病", "冠心病", "肾脏疾病", "自身免疫病", "精神类疾病", "无"] },
+    { key: "comorbidities", label: "既往是否有其他合并疾病？", group: "既往病史", type: "checkbox", options: ["高血压", "糖尿病", "冠心病", "肾脏疾病", "自身免疫病", "精神类疾病", "无"], alwaysShow: true },
     { key: "cirrhosis", label: "肝硬化", group: "既往病史", type: "select", options: ["是", "否"] },
     { key: "hcc", label: "肝癌或疑似肝癌", group: "既往病史", type: "select", options: ["是", "否"] },
     { key: "other_liver_disease", label: "合并其他慢性肝病(自免肝/脂肪肝等)", group: "既往病史", type: "select", options: ["是", "否"] },
@@ -117,22 +119,28 @@
     let optionsVal = data && data.options ? data.options.join(', ') : '';
     let depKeyVal = data && data.showWhen ? data.showWhen.key : '';
     let depValVal = data && data.showWhen ? data.showWhen.value : '';
+    let alwaysVal = data && data.alwaysShow ? 'true' : 'false';
 
     row.innerHTML = `
-      <input type="text" class="w-key" placeholder="英文标识" value="${keyVal}">
-      <input type="text" class="w-label" placeholder="中文名称" value="${labelVal}">
+      <input type="text" class="w-key" placeholder="标识" value="${keyVal}">
+      <input type="text" class="w-label" placeholder="名称" value="${labelVal}">
       <input type="text" class="w-group" placeholder="分类" list="groupList" value="${groupVal}">
       <select class="w-type" onchange="toggleOptions(this)">
         <option value="number" ${typeVal === 'number' ? 'selected' : ''}>数字</option>
-        <option value="select" ${typeVal === 'select' ? 'selected' : ''}>单选下拉</option>
-        <option value="checkbox" ${typeVal === 'checkbox' ? 'selected' : ''}>多选框</option>
+        <option value="select" ${typeVal === 'select' ? 'selected' : ''}>单选</option>
+        <option value="checkbox" ${typeVal === 'checkbox' ? 'selected' : ''}>多选</option>
       </select>
       <input type="text" class="w-unit" placeholder="单位" value="${unitVal}">
       <input type="text" class="w-options ${typeVal === 'number' ? 'hide' : ''}" placeholder="选项(逗号隔开)" value="${optionsVal}">
       
+      <select class="w-always">
+        <option value="false" ${alwaysVal === 'false' ? 'selected' : ''}>按需显示</option>
+        <option value="true" ${alwaysVal === 'true' ? 'selected' : ''}>强制显示</option>
+      </select>
+
       <div class="dep-group">
-        <span>联动:</span>
-        <input type="text" class="w-dep-key" placeholder="前置key" value="${depKeyVal}">
+        <span>前提:</span>
+        <input type="text" class="w-dep-key" placeholder="依赖key" value="${depKeyVal}">
         <span>等</span>
         <input type="text" class="w-dep-val" placeholder="值" value="${depValVal}">
       </div>
@@ -161,6 +169,7 @@
       const optionsStr = row.querySelector('.w-options').value.trim();
       const depKey = row.querySelector('.w-dep-key').value.trim();
       const depVal = row.querySelector('.w-dep-val').value.trim();
+      const alwaysShow = row.querySelector('.w-always').value === 'true';
 
       if (key && label) {
         let obj = { key: key, label: label };
@@ -170,6 +179,7 @@
         if (type !== 'number' && optionsStr) {
           obj.options = optionsStr.split(/[,，]/).map(s => s.trim()).filter(s => s);
         }
+        if (alwaysShow) obj.alwaysShow = true;
         if (depKey && depVal) {
           obj.showWhen = { key: depKey, value: depVal };
         }
