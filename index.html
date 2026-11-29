@@ -37,8 +37,6 @@
     .criteria-title { font-weight: bold; margin-bottom: 6px; color: #333; }
     .criteria-list { padding-left: 18px; color: #666; margin-bottom: 12px; }
     .hide { display: none !important; }
-    .form-section-title { font-size: 15px; color: #0E5346; font-weight: bold; margin: 24px 0 12px 0; padding-bottom: 8px; border-bottom: 1px solid #eee; }
-    .form-section-title:first-child { margin-top: 0; }
   </style>
 </head>
 <body>
@@ -49,9 +47,7 @@
     <div class="hero-card">
       <div class="hero-title">乙肝新药项目匹配</div>
       <div class="hero-desc">逐条对照本中心正在开展的乙肝新药临床试验的官方入选与排除标准，比对您的病毒学、肝功能与病史信息。</div>
-      <div class="stats-row">
-        <div class="stat-item"><div class="stat-num" id="stat-active-count">0</div><div class="stat-label">本中心在研项目</div></div>
-      </div>
+      <div class="stats-row"><div class="stat-item"><div class="stat-num" id="stat-active-count">0</div><div class="stat-label">本中心在研项目</div></div></div>
     </div>
     <div class="card">
       <div class="card-title">开始条件匹配</div>
@@ -66,44 +62,10 @@
       <div class="card-title">填写检验报告及病史</div>
       <div class="card-desc">请根据您近期的化验单如实填写。带 <span style="color:red">*</span> 为必填项。</div>
       
-      <div class="form-section-title">基本信息</div>
-      <div class="form-group"><label>年龄 (岁) <span style="color:red">*</span></label><input type="number" id="age" placeholder="例如：35"></div>
-      <div class="form-group"><label>性别 <span style="color:red">*</span></label><select id="sex"><option value="">请选择</option><option value="男">男</option><option value="女">女</option></select></div>
-      <div class="form-group"><label>身高 (cm)</label><input type="number" id="height" placeholder="例如：170"></div>
-      <div class="form-group"><label>体重 (kg)</label><input type="number" id="weight" placeholder="例如：65"></div>
+      <!-- 动态表单容器 -->
+      <div id="dynamic-form"></div>
 
-      <div class="form-section-title">病毒学与肝功能</div>
-      <div class="form-group"><label>乙肝e抗原 (HBeAg) <span style="color:red">*</span></label><select id="hbeag"><option value="">请选择</option><option value="阳性">阳性</option><option value="阴性">阴性</option><option value="不清楚">不清楚</option></select></div>
-      <div class="form-group"><label>乙肝表面抗原定量 HBsAg (IU/mL) <span style="color:red">*</span></label><input type="number" id="hbsag" placeholder="例如：1200"></div>
-      <div class="form-group"><label>HBV DNA 状态 <span style="color:red">*</span></label><select id="hbv_dna_status"><option value="">请选择</option><option value="检测到">检测到</option><option value="检测不到">检测不到</option><option value="不清楚">不清楚</option></select></div>
-      
-      <div class="form-group hide" id="dna_value_group"><label>HBV DNA 定量 (IU/mL) <span style="color:red">*</span></label><input type="number" id="hbv_dna_value" placeholder="例如：50000"></div>
-      
-      <div class="form-group"><label>肝硬度值 (kPa)</label><input type="number" id="liver_stiffness" placeholder="例如：7.5"></div>
-
-      <div class="form-section-title">治疗情况</div>
-      <div class="form-group"><label>抗病毒治疗情况 <span style="color:red">*</span></label><select id="avt_status"><option value="">请选择</option><option value="从未抗病毒">从未抗病毒</option><option value="服用单药">服用单药药物</option><option value="服用两种药物">服用两种药物</option></select></div>
-      
-      <div class="form-group hide" id="avt_duration_group">
-        <label>总抗病毒时长 <span style="color:red">*</span></label>
-        <!-- 这里加上了 >1年 的选项 -->
-        <select id="avt_total_duration">
-          <option value="">请选择</option>
-          <option value="<3月"><3月</option>
-          <option value="3-6月">3-6月</option>
-          <option value=">6月">6月-1年</option>
-          <option value=">1年">>1年</option>
-        </select>
-      </div>
-      
-      <div class="form-group hide" id="avt_current_group"><label>当前方案时长 (月)</label><input type="number" id="avt_current_duration" placeholder="例如：12"></div>
-      
-      <div class="form-group"><label>干扰素使用情况 <span style="color:red">*</span></label><select id="ifn_status"><option value="">请选择</option><option value="从未使用">从未使用</option><option value="正在使用">正在使用</option><option value="已停用6月">已停用6月</option><option value="已停用1年">已停用1年</option></select></div>
-
-      <div class="form-section-title">病史与既往研究</div>
-      <div class="form-group"><label>是否存在肝硬化 <span style="color:red">*</span></label><select id="cirrhosis"><option value="">请选择</option><option value="是">是</option><option value="否">否</option><option value="不清楚">不清楚</option></select></div>
-      <div class="form-group"><label>是否存在肝癌 <span style="color:red">*</span></label><select id="hcc"><option value="">请选择</option><option value="是">是</option><option value="否">否</option><option value="不清楚">不清楚</option></select></div>
-      
+      <!-- 特殊逻辑保留：合并疾病多选 -->
       <div class="form-group">
         <label>既往是否有其他合并疾病？（可多选）</label>
         <div class="checkbox-group" id="comorbidity-group">
@@ -116,11 +78,6 @@
           <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="无" id="comorbidity-none"> 无</label>
         </div>
       </div>
-
-      <div class="form-group"><label>既往是否参加过临床研究 <span style="color:red">*</span></label><select id="prior_trial"><option value="">请选择</option><option value="是">是</option><option value="否">否</option></select></div>
-      
-      <div class="form-group hide" id="prior_drug_group"><label>药物名称</label><input type="text" id="prior_trial_drug" placeholder="非必填"></div>
-      <div class="form-group hide" id="prior_dose_group"><label>最后一次用药距今 (月)</label><input type="number" id="prior_trial_last_dose" placeholder="例如：6"></div>
 
       <button class="btn-primary" onclick="doMatch()">开始匹配项目</button>
       <button class="btn-primary btn-secondary" onclick="switchView('view-home')">返回首页</button>
@@ -147,14 +104,62 @@
 
   <script>
     let allProjects = [];
+    let fieldDefs = [];
 
-    fetch('projects.json?v=' + Date.now())
-      .then(res => res.json())
-      .then(data => {
-        allProjects = Array.isArray(data) ? data : (data.projects || []);
-        document.getElementById('stat-active-count').innerText = allProjects.filter(p => p.status === 'active').length;
-      })
-      .catch(err => console.error("项目数据加载失败：", err));
+    // 启动时拉取项目和字段定义
+    Promise.all([
+      fetch('projects.json?v=' + Date.now()).then(res => res.json()),
+      fetch('fields.json?v=' + Date.now()).then(res => res.json())
+    ]).then(([projectData, fieldData]) => {
+      allProjects = Array.isArray(projectData) ? projectData : (projectData.projects || []);
+      fieldDefs = Array.isArray(fieldData) ? fieldData : (fieldData.fields || []);
+      
+      document.getElementById('stat-active-count').innerText = allProjects.filter(p => p.status === 'active').length;
+      renderForm(fieldDefs);
+    }).catch(err => {
+      console.error("数据加载失败：", err);
+      alert("系统加载数据失败，请检查网络或配置文件。");
+    });
+
+    // 动态渲染表单
+    function renderForm(fields) {
+      const container = document.getElementById('dynamic-form');
+      let html = '';
+      fields.forEach(f => {
+        let req = f.required ? '<span style="color:red">*</span>' : '';
+        let unitStr = f.unit ? ` (${f.unit})` : '';
+        let hideClass = f.dependsOn ? 'hide' : '';
+        
+        html += `<div class="form-group ${hideClass}" id="group_${f.key}" data-depends-field="${f.dependsOn ? f.dependsOn.field : ''}" data-depends-val="${f.dependsOn ? f.dependsOn.value : ''}">
+          <label>${f.label}${unitStr} ${req}</label>`;
+          
+        if (f.type === 'number') {
+          html += `<input type="number" id="${f.key}" placeholder="请输入数值">`;
+        } else if (f.type === 'select') {
+          html += `<select id="${f.key}"><option value="">请选择</option>`;
+          f.options.forEach(opt => { html += `<option value="${opt}">${opt}</option>`; });
+          html += `</select>`;
+        }
+        html += `</div>`;
+      });
+      container.innerHTML = html;
+
+      // 绑定联动事件
+      fields.forEach(f => {
+        if (f.dependsOn) {
+          document.getElementById(f.dependsOn.field).addEventListener('change', function(e) {
+            const group = document.getElementById(`group_${f.key}`);
+            const targetVals = f.dependsOn.value.split(',');
+            if (targetVals.includes(e.target.value)) {
+              group.classList.remove('hide');
+            } else {
+              group.classList.add('hide');
+              document.getElementById(f.key).value = ''; // 隐藏时清空
+            }
+          });
+        }
+      });
+    }
 
     function switchView(viewId) {
       document.querySelectorAll('.page-container').forEach(el => el.classList.remove('active'));
@@ -172,50 +177,6 @@
       }
       switchView('view-list');
     }
-
-    const bindEvent = (id, event, fn) => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener(event, fn);
-    };
-
-    bindEvent('hbv_dna_status', 'change', function(e) {
-      const group = document.getElementById('dna_value_group');
-      if(group) {
-        if (e.target.value === '检测到') group.classList.remove('hide');
-        else {
-          group.classList.add('hide');
-          document.getElementById('hbv_dna_value').value = '';
-        }
-      }
-    });
-    
-    bindEvent('avt_status', 'change', function(e) {
-      const isNever = (e.target.value === '从未抗病毒' || e.target.value === '');
-      const durGroup = document.getElementById('avt_duration_group');
-      const curGroup = document.getElementById('avt_current_group');
-      if(durGroup) {
-        if (isNever) durGroup.classList.add('hide');
-        else durGroup.classList.remove('hide');
-      }
-      if(curGroup) {
-        if (isNever) curGroup.classList.add('hide');
-        else curGroup.classList.remove('hide');
-      }
-    });
-
-    bindEvent('prior_trial', 'change', function(e) {
-      const isYes = (e.target.value === '是');
-      const drugGroup = document.getElementById('prior_drug_group');
-      const doseGroup = document.getElementById('prior_dose_group');
-      if(drugGroup) {
-        if (isYes) drugGroup.classList.remove('hide');
-        else drugGroup.classList.add('hide');
-      }
-      if(doseGroup) {
-        if (isYes) doseGroup.classList.remove('hide');
-        else doseGroup.classList.add('hide');
-      }
-    });
 
     document.querySelectorAll('input[name="comorbidity"]').forEach(cb => {
       cb.addEventListener('change', function() {
@@ -243,48 +204,28 @@
 
     function doMatch() {
       try {
-        const getVal = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
-        const getNum = (id) => { const el = document.getElementById(id); return el ? (parseFloat(el.value) || 0) : 0; };
+        const p = {};
+        
+        // 自动从动态表单中读取所有值
+        fieldDefs.forEach(f => {
+          const el = document.getElementById(f.key);
+          if (el) {
+            p[f.key] = f.type === 'number' ? (parseFloat(el.value) || 0) : el.value;
+            // 必填校验
+            if (f.required && el.value === "") {
+              alert(`请填写/选择必填项：【${f.label}】`);
+              throw new Error("Required field missing");
+            }
+          }
+        });
 
         const comorbidities = Array.from(document.querySelectorAll('input[name="comorbidity"]:checked')).map(cb => cb.value);
         if (comorbidities.length === 0) comorbidities.push('无');
-
-        const p = {
-          age: getNum('age'),
-          sex: getVal('sex'),
-          height: getNum('height'),
-          weight: getNum('weight'),
-          hbeag: getVal('hbeag'),
-          hbsag: getNum('hbsag'),
-          hbv_dna_status: getVal('hbv_dna_status'),
-          hbv_dna_value: getNum('hbv_dna_value'),
-          liver_stiffness: getNum('liver_stiffness'),
-          avt_status: getVal('avt_status'),
-          avt_total_duration: getVal('avt_total_duration'),
-          avt_current_duration: getNum('avt_current_duration'),
-          ifn_status: getVal('ifn_status'),
-          cirrhosis: getVal('cirrhosis'),
-          hcc: getVal('hcc'),
-          comorbidities: comorbidities,
-          prior_trial: getVal('prior_trial'),
-          prior_trial_last_dose: getNum('prior_trial_last_dose')
-        };
+        p.comorbidities = comorbidities;
 
         if (p.height > 0 && p.weight > 0) {
           p.bmi = parseFloat((p.weight / ((p.height / 100) ** 2)).toFixed(1));
         }
-
-        if (p.age === 0) return alert("请填写【年龄】");
-        if (p.sex === "") return alert("请选择【性别】");
-        if (p.hbeag === "") return alert("请选择【乙肝e抗原】");
-        if (getVal('hbsag') === "") return alert("请填写【乙肝表面抗原定量】");
-        if (p.hbv_dna_status === "") return alert("请选择【HBV DNA 状态】");
-        if (p.hbv_dna_status === "检测到" && getVal('hbv_dna_value') === "") return alert("请填写【HBV DNA 定量】");
-        if (p.avt_status === "") return alert("请选择【抗病毒治疗情况】");
-        if (p.ifn_status === "") return alert("请选择【干扰素使用情况】");
-        if (p.cirrhosis === "") return alert("请选择【是否存在肝硬化】");
-        if (p.hcc === "") return alert("请选择【是否存在肝癌】");
-        if (p.prior_trial === "") return alert("请选择【既往是否参加过临床研究】");
 
         const activeProjects = allProjects.filter(x => x.status === 'active');
         let matchedHtml = '';
@@ -353,23 +294,15 @@
                 <summary style="cursor: pointer; color: #0E5346; font-size: 14px; font-weight: bold; outline: none;">查看详细入排标准</summary>
                 <div class="criteria-box">${project.fullCriteria}</div>
               </details>`;
-            } 
-            else if (matchedIncDesc.length > 0 || matchedExcDesc.length > 0) {
+            } else if (matchedIncDesc.length > 0 || matchedExcDesc.length > 0) {
               detailHtml += `<details style="margin-top: 16px; text-align: left; background: #fdfdfd; border: 1px solid #eee; border-radius: 8px; padding: 10px;">
                 <summary style="cursor: pointer; color: #0E5346; font-size: 14px; font-weight: bold; outline: none;">查看详细入排标准</summary>
                 <div class="criteria-box">`;
-              
               if (matchedIncDesc.length > 0) {
-                detailHtml += `<div class="criteria-title">✅ 您满足的入选标准：</div>
-                  <ul class="criteria-list">
-                    ${matchedIncDesc.map(d => `<li>${d}</li>`).join('')}
-                  </ul>`;
+                detailHtml += `<div class="criteria-title">✅ 您满足的入选标准：</div><ul class="criteria-list">${matchedIncDesc.map(d => `<li>${d}</li>`).join('')}</ul>`;
               }
               if (matchedExcDesc.length > 0) {
-                detailHtml += `<div class="criteria-title">🛡️ 您未触碰的排除标准：</div>
-                  <ul class="criteria-list">
-                    ${matchedExcDesc.map(d => `<li>${d}</li>`).join('')}
-                  </ul>`;
+                detailHtml += `<div class="criteria-title">🛡️ 您未触碰的排除标准：</div><ul class="criteria-list">${matchedExcDesc.map(d => `<li>${d}</li>`).join('')}</ul>`;
               }
               detailHtml += `</div></details>`;
             }
@@ -378,12 +311,8 @@
               <div style="border: 1px solid #E0E0E0; border-radius: 12px; padding: 16px; margin-bottom: 16px; text-align: center;">
                 <h3 style="color:#0E5346; margin-bottom: 8px; font-size: 18px;">${project.name}</h3>
                 <p style="font-size: 13px; color: #666; margin-bottom: 12px;">您的指标初步符合该项目。如有意愿，请联系研究医生：</p>
-                <div style="background: #F4F6F8; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 18px; font-weight: bold; color: #0E5346; letter-spacing: 1px;">
-                  ${wechatId}
-                </div>
-                <button onclick="copyWechat('${wechatId}')" style="background: #fff; color: #0E5346; border: 1px solid #0E5346; padding: 8px 24px; border-radius: 20px; font-size: 14px; cursor: pointer;">
-                  一键复制微信号
-                </button>
+                <div style="background: #F4F6F8; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 18px; font-weight: bold; color: #0E5346; letter-spacing: 1px;">${wechatId}</div>
+                <button onclick="copyWechat('${wechatId}')" style="background: #fff; color: #0E5346; border: 1px solid #0E5346; padding: 8px 24px; border-radius: 20px; font-size: 14px; cursor: pointer;">一键复制微信号</button>
                 <p style="font-size: 12px; color: #999; margin-top: 12px;">复制后，请打开微信搜索添加</p>
                 ${detailHtml}
               </div>
@@ -395,11 +324,11 @@
         if (matchCount > 0) {
           resultList.innerHTML = matchedHtml;
         } else {
-          resultList.innerHTML = '<div style="text-align: center; padding: 20px 0; color: #666;">基于您填写的指标，目前暂无完全符合的临床试验项目。<br><br><span style="font-size:12px; color:#999;">（原因可能为您填写的数值不在当前项目的入排范围内，或触碰了排除标准）</span></div>';
+          resultList.innerHTML = '<div style="text-align: center; padding: 20px 0; color: #666;">基于您填写的指标，目前暂无完全符合的临床试验项目。</div>';
         }
         switchView('view-result');
       } catch (err) {
-        alert("系统错误：" + err.message);
+        if(err.message !== "Required field missing") alert("系统错误：" + err.message);
       }
     }
   </script>
