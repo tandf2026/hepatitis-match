@@ -29,6 +29,9 @@
     .form-group input:not([type="checkbox"]), .form-group select { width: 100%; padding: 12px; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 15px; background: #FAFAFA; }
     .form-group input:focus, .form-group select:focus { border-color: #0E5346; outline: none; background: #fff; }
     
+    .form-section-title { font-size: 15px; color: #0E5346; font-weight: bold; margin: 24px 0 16px 0; padding-bottom: 8px; border-bottom: 1px dashed #ddd; }
+    .form-section-title:first-child { margin-top: 0; }
+
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; background: #FAFAFA; border: 1px solid #E0E0E0; border-radius: 8px; }
     .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #333; cursor: pointer; }
     .checkbox-label input { width: 16px; height: 16px; accent-color: #0E5346; }
@@ -37,6 +40,7 @@
     .criteria-title { font-weight: bold; margin-bottom: 6px; color: #333; }
     .criteria-list { padding-left: 18px; color: #666; margin-bottom: 12px; }
     .hide { display: none !important; }
+    .match-card { border: 1px solid #E0E0E0; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: center; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
   </style>
 </head>
 <body>
@@ -51,7 +55,7 @@
     </div>
     <div class="card">
       <div class="card-title">开始条件匹配</div>
-      <div class="card-desc">填写年龄、病毒学指标、用药史与基础疾病，约 3 分钟。全部信息只保存在本机。</div>
+      <div class="card-desc">填写指标（没查的可以不填），系统会为您同时匹配所有在研项目。</div>
       <button class="btn-primary" onclick="switchView('view-form')">填写我的指标</button>
       <button class="btn-primary btn-secondary" onclick="showProjectList()">查看项目列表</button>
     </div>
@@ -60,13 +64,11 @@
   <div id="view-form" class="page-container">
     <div class="card">
       <div class="card-title">填写检验报告及病史</div>
-      <div class="card-desc">请根据您近期的化验单如实填写。带 <span style="color:red">*</span> 为必填项。</div>
+      <div class="card-desc">带 <span style="color:red">*</span> 为必须填写。其他指标如果没查，可以留空。</div>
       
-      <!-- 动态表单容器 -->
       <div id="dynamic-form"></div>
 
-      <!-- 特殊逻辑保留：合并疾病多选 -->
-      <div class="form-group">
+      <div class="form-group" id="comorbidity_wrapper">
         <label>既往是否有其他合并疾病？（可多选）</label>
         <div class="checkbox-group" id="comorbidity-group">
           <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="高血压"> 高血压</label>
@@ -79,7 +81,7 @@
         </div>
       </div>
 
-      <button class="btn-primary" onclick="doMatch()">开始匹配项目</button>
+      <button class="btn-primary" onclick="doMatch()">开始匹配全部项目</button>
       <button class="btn-primary btn-secondary" onclick="switchView('view-home')">返回首页</button>
     </div>
   </div>
@@ -106,7 +108,6 @@
     let allProjects = [];
     let fieldDefs = [];
 
-    // 启动时拉取项目和字段定义
     Promise.all([
       fetch('projects.json?v=' + Date.now()).then(res => res.json()),
       fetch('fields.json?v=' + Date.now()).then(res => res.json())
@@ -114,49 +115,92 @@
       allProjects = Array.isArray(projectData) ? projectData : (projectData.projects || []);
       fieldDefs = Array.isArray(fieldData) ? fieldData : (fieldData.fields || []);
       
-      document.getElementById('stat-active-count').innerText = allProjects.filter(p => p.status === 'active').length;
-      renderForm(fieldDefs);
+      const activeProjects = allProjects.filter(p => p.status === 'active');
+      document.getElementById('stat-active-count').innerText = activeProjects.length;
+
+      renderDynamicForm(activeProjects, fieldDefs);
     }).catch(err => {
-      console.error("数据加载失败：", err);
-      alert("系统加载数据失败，请检查网络或配置文件。");
+      console.error("加载失败:", err);
+      alert("系统加载失败，请刷新重试。");
     });
 
-    // 动态渲染表单
-    function renderForm(fields) {
+    // 【核心逻辑】：分组 + 联动
+    function renderDynamicForm(activeProjects, fields) {
+      let neededKeys = new Set(['age', 'sex']); 
+      
+      activeProjects.forEach(p => {
+        let rules = [];
+        try {
+          if (p.rules) {
+            let parsed = typeof p.rules === 'string' ? JSON.parse(p.rules) : p.rules;
+            let inc = parsed.include || (Array.isArray(parsed) ? parsed : []);
+            let exc = parsed.exclude || [];
+            rules = [...inc, ...exc];
+          }
+        } catch(e) {}
+        rules.forEach(r => neededKeys.add(r.field));
+      });
+
+      if (!neededKeys.has('comorbidities')) {
+        document.getElementById('comorbidity_wrapper').style.display = 'none';
+      }
+
+      const filteredFields = fields.filter(f => neededKeys.has(f.key));
+
+      const groupedFields = {};
+      filteredFields.forEach(f => {
+        const groupName = f.group || '其他指标';
+        if (!groupedFields[groupName]) groupedFields[groupName] = [];
+        groupedFields[groupName].push(f);
+      });
+
       const container = document.getElementById('dynamic-form');
       let html = '';
-      fields.forEach(f => {
-        let req = f.required ? '<span style="color:red">*</span>' : '';
-        let unitStr = f.unit ? ` (${f.unit})` : '';
-        let hideClass = f.dependsOn ? 'hide' : '';
+      
+      for (const [groupName, groupItems] of Object.entries(groupedFields)) {
+        html += `<div class="form-section-title">${groupName}</div>`;
         
-        html += `<div class="form-group ${hideClass}" id="group_${f.key}" data-depends-field="${f.dependsOn ? f.dependsOn.field : ''}" data-depends-val="${f.dependsOn ? f.dependsOn.value : ''}">
-          <label>${f.label}${unitStr} ${req}</label>`;
+        groupItems.forEach(f => {
+          let isBaseRequired = (f.key === 'age' || f.key === 'sex');
+          let reqMark = isBaseRequired ? '<span style="color:red">*</span>' : '';
+          let unitStr = f.unit ? ` (${f.unit})` : '';
           
-        if (f.type === 'number') {
-          html += `<input type="number" id="${f.key}" placeholder="请输入数值">`;
-        } else if (f.type === 'select') {
-          html += `<select id="${f.key}"><option value="">请选择</option>`;
-          f.options.forEach(opt => { html += `<option value="${opt}">${opt}</option>`; });
-          html += `</select>`;
-        }
-        html += `</div>`;
-      });
-      container.innerHTML = html;
+          // 如果字段有 showWhen，初始设为隐藏
+          let hideClass = f.showWhen ? 'hide' : '';
+          
+          html += `<div class="form-group ${hideClass}" id="group_${f.key}">
+            <label>${f.label}${unitStr} ${reqMark}</label>`;
+            
+          if (f.type === 'number') {
+            html += `<input type="number" id="${f.key}" placeholder="选填，没查可不填">`;
+          } else if (f.type === 'select') {
+            html += `<select id="${f.key}"><option value="">请选择(选填)</option>`;
+            f.options.forEach(opt => { html += `<option value="${opt}">${opt}</option>`; });
+            html += `</select>`;
+          }
+          html += `</div>`;
+        });
+      }
 
+      container.innerHTML = html;
+      
       // 绑定联动事件
       fields.forEach(f => {
-        if (f.dependsOn) {
-          document.getElementById(f.dependsOn.field).addEventListener('change', function(e) {
-            const group = document.getElementById(`group_${f.key}`);
-            const targetVals = f.dependsOn.value.split(',');
-            if (targetVals.includes(e.target.value)) {
-              group.classList.remove('hide');
-            } else {
-              group.classList.add('hide');
-              document.getElementById(f.key).value = ''; // 隐藏时清空
-            }
-          });
+        if (f.showWhen) {
+          const depEl = document.getElementById(f.showWhen.key);
+          const targetEl = document.getElementById(`group_${f.key}`);
+          const inputEl = document.getElementById(f.key);
+          
+          if (depEl && targetEl) {
+            depEl.addEventListener('change', function() {
+              if (this.value === f.showWhen.value) {
+                targetEl.classList.remove('hide');
+              } else {
+                targetEl.classList.add('hide');
+                if (inputEl) inputEl.value = ''; // 隐藏时清空之前填的值
+              }
+            });
+          }
         }
       });
     }
@@ -206,22 +250,27 @@
       try {
         const p = {};
         
-        // 自动从动态表单中读取所有值
-        fieldDefs.forEach(f => {
-          const el = document.getElementById(f.key);
-          if (el) {
-            p[f.key] = f.type === 'number' ? (parseFloat(el.value) || 0) : el.value;
-            // 必填校验
-            if (f.required && el.value === "") {
-              alert(`请填写/选择必填项：【${f.label}】`);
-              throw new Error("Required field missing");
-            }
-          }
+        const ageEl = document.getElementById('age');
+        const sexEl = document.getElementById('sex');
+        if (!ageEl || ageEl.value === "") return alert("请填写【年龄】");
+        if (!sexEl || sexEl.value === "") return alert("请选择【性别】");
+        
+        p.age = parseFloat(ageEl.value);
+        p.sex = sexEl.value;
+
+        document.querySelectorAll('#dynamic-form input, #dynamic-form select').forEach(el => {
+          if (!el.id || el.id === 'age' || el.id === 'sex') return;
+          // 如果所在的父级被隐藏了，说明未触发条件，直接跳过
+          if (el.closest('.form-group').classList.contains('hide')) return;
+          
+          let val = el.value;
+          if (val === "") return; 
+          if (el.type === 'number') val = parseFloat(val) || 0;
+          p[el.id] = val;
         });
 
         const comorbidities = Array.from(document.querySelectorAll('input[name="comorbidity"]:checked')).map(cb => cb.value);
-        if (comorbidities.length === 0) comorbidities.push('无');
-        p.comorbidities = comorbidities;
+        if (comorbidities.length > 0) p.comorbidities = comorbidities;
 
         if (p.height > 0 && p.weight > 0) {
           p.bmi = parseFloat((p.weight / ((p.height / 100) ** 2)).toFixed(1));
@@ -232,8 +281,8 @@
         let matchCount = 0;
 
         activeProjects.forEach(project => {
-          let isMatch = true;
-          let isUnknown = false;
+          let isMatch = true; 
+          let isUnknown = false; 
 
           let incRules = [], excRules = [];
           try {
@@ -252,8 +301,8 @@
 
           incRules.forEach(rule => {
             const val = p[rule.field];
+            if (val === undefined) { isUnknown = true; return; }
             if (val === '不清楚') { isUnknown = true; return; }
-            if (val === undefined || val === null) return; 
             
             let pass = true;
             if (rule.op === 'eq' && String(val) !== String(rule.value)) pass = false;
@@ -267,8 +316,8 @@
 
           excRules.forEach(rule => {
             const val = p[rule.field];
-            if (val === '不清楚') { isUnknown = true; return; }
-            if (val === undefined || val === null) return;
+            if (val === undefined) return; 
+            if (val === '不清楚') return;
 
             let hit = false;
             if (rule.field === 'comorbidities') {
@@ -284,7 +333,7 @@
             if (!hit && rule.desc) matchedExcDesc.push(rule.desc); 
           });
 
-          if (isMatch && !isUnknown) {
+          if (isMatch) {
             matchCount++;
             let wechatId = project.qrCodeUrl || "未填写微信号";
             let detailHtml = '';
@@ -307,9 +356,11 @@
               detailHtml += `</div></details>`;
             }
 
+            let unknownTag = isUnknown ? `<span style="background:#ffe6e6; color:#cc0000; font-size:12px; padding:2px 6px; border-radius:4px; margin-left:8px;">需医生进一步评估</span>` : '';
+
             matchedHtml += `
-              <div style="border: 1px solid #E0E0E0; border-radius: 12px; padding: 16px; margin-bottom: 16px; text-align: center;">
-                <h3 style="color:#0E5346; margin-bottom: 8px; font-size: 18px;">${project.name}</h3>
+              <div class="match-card">
+                <h3 style="color:#0E5346; margin-bottom: 8px; font-size: 18px;">${project.name} ${unknownTag}</h3>
                 <p style="font-size: 13px; color: #666; margin-bottom: 12px;">您的指标初步符合该项目。如有意愿，请联系研究医生：</p>
                 <div style="background: #F4F6F8; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 18px; font-weight: bold; color: #0E5346; letter-spacing: 1px;">${wechatId}</div>
                 <button onclick="copyWechat('${wechatId}')" style="background: #fff; color: #0E5346; border: 1px solid #0E5346; padding: 8px 24px; border-radius: 20px; font-size: 14px; cursor: pointer;">一键复制微信号</button>
@@ -328,7 +379,7 @@
         }
         switchView('view-result');
       } catch (err) {
-        if(err.message !== "Required field missing") alert("系统错误：" + err.message);
+        alert("系统错误：" + err.message);
       }
     }
   </script>
