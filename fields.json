@@ -1,420 +1,317 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>乙肝新药项目匹配</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #F4F6F8; color: #333; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-    .nav-bar { background: #fff; height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #EEE; }
-    .page-container { padding: 16px; padding-bottom: 40px; display: none; animation: fadeIn 0.3s ease-in-out; }
-    .page-container.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-    .hero-card { background: linear-gradient(145deg, #144E44, #0E3A32); border-radius: 16px; padding: 24px 20px; color: #fff; box-shadow: 0 10px 20px rgba(14, 58, 50, 0.15); margin-bottom: 20px; }
-    .hero-title { font-size: 24px; font-weight: bold; margin-bottom: 12px; line-height: 1.3; }
-    .hero-desc { font-size: 13px; color: rgba(255,255,255,0.8); margin-bottom: 24px; line-height: 1.6; }
-    .stats-row { display: flex; justify-content: center; text-align: center; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px; }
-    .stat-item { display: flex; align-items: baseline; gap: 8px; }
-    .stat-num { font-size: 28px; font-weight: bold; }
-    .stat-label { font-size: 13px; color: rgba(255,255,255,0.7); }
-    .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 16px; }
-    .card-title { font-size: 16px; font-weight: bold; margin-bottom: 8px; }
-    .card-desc { font-size: 13px; color: #666; margin-bottom: 20px; }
-    .btn-primary { display: block; width: 100%; background: #0E5346; color: #fff; text-align: center; padding: 14px; border-radius: 8px; font-size: 16px; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.2s; }
-    .btn-primary:active { opacity: 0.8; }
-    .btn-secondary { background: #fff; color: #0E5346; border: 1px solid #0E5346; margin-top: 16px; }
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #111; }
-    .form-group input:not([type="checkbox"]), .form-group select { width: 100%; padding: 12px; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 15px; background: #FAFAFA; }
-    .form-group input:focus, .form-group select:focus { border-color: #0E5346; outline: none; background: #fff; }
-    
-    .form-section-title { font-size: 15px; color: #0E5346; font-weight: bold; margin: 24px 0 16px 0; padding-bottom: 8px; border-bottom: 1px dashed #ddd; }
-    .form-section-title:first-child { margin-top: 0; }
-
-    .checkbox-group { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; background: #FAFAFA; border: 1px solid #E0E0E0; border-radius: 8px; }
-    .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #333; cursor: pointer; }
-    .checkbox-label input { width: 16px; height: 16px; accent-color: #0E5346; }
-
-    .criteria-box { background: #f9f9f9; border-radius: 8px; padding: 12px; margin: 12px 0; text-align: left; font-size: 13px; line-height: 1.8; color: #444; white-space: pre-wrap; }
-    .criteria-title { font-weight: bold; margin-bottom: 6px; color: #333; }
-    .criteria-list { padding-left: 18px; color: #666; margin-bottom: 12px; }
-    .hide { display: none !important; }
-    .match-card { border: 1px solid #E0E0E0; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: center; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
-  </style>
-</head>
-<body>
-
-  <div class="nav-bar">乙肝新药项目匹配</div>
-
-  <div id="view-home" class="page-container active">
-    <div class="hero-card">
-      <div class="hero-title">乙肝新药项目匹配</div>
-      <div class="hero-desc">逐条对照本中心正在开展的乙肝新药临床试验的官方入选与排除标准，比对您的病毒学、肝功能与病史信息。</div>
-      <div class="stats-row"><div class="stat-item"><div class="stat-num" id="stat-active-count">0</div><div class="stat-label">本中心在研项目</div></div></div>
-    </div>
-    <div class="card">
-      <div class="card-title">开始条件匹配</div>
-      <div class="card-desc">填写指标（没查的可以不填），系统会为您同时匹配所有在研项目。</div>
-      <button class="btn-primary" onclick="switchView('view-form')">填写我的指标</button>
-      <button class="btn-primary btn-secondary" onclick="showProjectList()">查看项目列表</button>
-    </div>
-  </div>
-
-  <div id="view-form" class="page-container">
-    <div class="card">
-      <div class="card-title">填写检验报告及病史</div>
-      <div class="card-desc">带 <span style="color:red">*</span> 为必须填写。其他指标如果没查，可以留空。</div>
-      
-      <div id="dynamic-form"></div>
-
-      <div class="form-group" id="comorbidity_wrapper">
-        <label>既往是否有其他合并疾病？（可多选）</label>
-        <div class="checkbox-group" id="comorbidity-group">
-          <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="高血压"> 高血压</label>
-          <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="糖尿病"> 糖尿病</label>
-          <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="冠心病"> 冠心病</label>
-          <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="肾脏疾病"> 肾脏疾病</label>
-          <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="自身免疫病"> 自身免疫病</label>
-          <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="精神类疾病"> 精神类疾病</label>
-          <label class="checkbox-label"><input type="checkbox" name="comorbidity" value="无" id="comorbidity-none"> 无</label>
-        </div>
-      </div>
-
-      <button class="btn-primary" onclick="doMatch()">开始匹配全部项目</button>
-      <button class="btn-primary btn-secondary" onclick="switchView('view-home')">返回首页</button>
-    </div>
-  </div>
-
-  <div id="view-result" class="page-container">
-    <div class="card">
-      <div class="card-title" style="color: #0E5346;">匹配结果</div>
-      <div class="card-desc">基于您填写的指标，以下项目初步符合条件。最终是否符合以研究医生评估为准。</div>
-      <div id="result-list"></div>
-      <button class="btn-primary btn-secondary" onclick="switchView('view-home')" style="margin-top: 24px;">重新匹配</button>
-    </div>
-  </div>
-
-  <div id="view-list" class="page-container">
-    <div class="card">
-      <div class="card-title">当前在研项目列表</div>
-      <div class="card-desc">以下是目前正在招募中的临床试验项目。如果您想看看自己是否符合，请返回首页填写指标进行匹配。</div>
-      <div id="all-projects-list" style="margin-bottom: 20px;"></div>
-      <button class="btn-primary btn-secondary" onclick="switchView('view-home')">返回首页</button>
-    </div>
-  </div>
-
-  <script>
-    let allProjects = [];
-    let fieldDefs = [];
-
-    Promise.all([
-      fetch('projects.json?v=' + Date.now()).then(res => res.json()),
-      fetch('fields.json?v=' + Date.now()).then(res => res.json())
-    ]).then(([projectData, fieldData]) => {
-      allProjects = Array.isArray(projectData) ? projectData : (projectData.projects || []);
-      fieldDefs = Array.isArray(fieldData) ? fieldData : (fieldData.fields || []);
-      
-      const activeProjects = allProjects.filter(p => p.status === 'active');
-      document.getElementById('stat-active-count').innerText = activeProjects.length;
-
-      renderDynamicForm(activeProjects, fieldDefs);
-    }).catch(err => {
-      console.error("加载失败:", err);
-      alert("系统加载失败，请刷新重试。");
-    });
-
-    function renderDynamicForm(activeProjects, fields) {
-      let neededKeys = new Set(['age', 'sex']); 
-      
-      activeProjects.forEach(p => {
-        let rules = [];
-        try {
-          if (p.rules) {
-            let parsed = typeof p.rules === 'string' ? JSON.parse(p.rules) : p.rules;
-            let inc = parsed.include || (Array.isArray(parsed) ? parsed : []);
-            let exc = parsed.exclude || [];
-            rules = [...inc, ...exc];
-          }
-        } catch(e) {}
-        rules.forEach(r => neededKeys.add(r.field));
-      });
-
-      // 只要有项目用到 bmi，或者有身高体重，就确保 bmi 被渲染
-      if (neededKeys.has('bmi') || (neededKeys.has('height') && neededKeys.has('weight'))) {
-        neededKeys.add('bmi');
-      }
-
-      if (!neededKeys.has('comorbidities')) {
-        document.getElementById('comorbidity_wrapper').style.display = 'none';
-      }
-
-      const filteredFields = fields.filter(f => neededKeys.has(f.key));
-
-      const groupedFields = {};
-      filteredFields.forEach(f => {
-        const groupName = f.group || '其他指标';
-        if (!groupedFields[groupName]) groupedFields[groupName] = [];
-        groupedFields[groupName].push(f);
-      });
-
-      const container = document.getElementById('dynamic-form');
-      let html = '';
-      
-      for (const [groupName, groupItems] of Object.entries(groupedFields)) {
-        html += `<div class="form-section-title">${groupName}</div>`;
-        
-        groupItems.forEach(f => {
-          let isBaseRequired = (f.key === 'age' || f.key === 'sex');
-          let reqMark = isBaseRequired ? '<span style="color:red">*</span>' : '';
-          let unitStr = f.unit ? ` (${f.unit})` : '';
-          
-          let hideClass = f.showWhen ? 'hide' : '';
-          
-          // 【特殊处理】：如果是 BMI，不可编辑，且显示为只读
-          if (f.key === 'bmi') {
-            html += `<div class="form-group" id="group_bmi">
-              <label>${f.label}${unitStr} <span style="color:#0E5346; font-size:12px;">(系统自动计算)</span></label>
-              <input type="text" id="bmi" readonly placeholder="填完身高体重自动计算" style="background:#e6f2ef; color:#0E5346; font-weight:bold;">
-            </div>`;
-            return;
-          }
-
-          html += `<div class="form-group ${hideClass}" id="group_${f.key}">
-            <label>${f.label}${unitStr} ${reqMark}</label>`;
-            
-          if (f.type === 'number') {
-            html += `<input type="number" id="${f.key}" placeholder="选填，没查可不填">`;
-          } else if (f.type === 'select') {
-            html += `<select id="${f.key}"><option value="">请选择(选填)</option>`;
-            f.options.forEach(opt => { html += `<option value="${opt}">${opt}</option>`; });
-            html += `</select>`;
-          }
-          html += `</div>`;
-        });
-      }
-
-      container.innerHTML = html;
-      
-      // 绑定联动事件
-      fields.forEach(f => {
-        if (f.showWhen) {
-          const depEl = document.getElementById(f.showWhen.key);
-          const targetEl = document.getElementById(`group_${f.key}`);
-          const inputEl = document.getElementById(f.key);
-          
-          if (depEl && targetEl) {
-            depEl.addEventListener('change', function() {
-              if (this.value === f.showWhen.value) {
-                targetEl.classList.remove('hide');
-              } else {
-                targetEl.classList.add('hide');
-                if (inputEl) inputEl.value = ''; 
-              }
-            });
-          }
-        }
-      });
-
-      // 绑定 BMI 自动计算事件
-      const heightEl = document.getElementById('height');
-      const weightEl = document.getElementById('weight');
-      const bmiEl = document.getElementById('bmi');
-      
-      if (heightEl && weightEl && bmiEl) {
-        const calcBmi = () => {
-          const h = parseFloat(heightEl.value);
-          const w = parseFloat(weightEl.value);
-          if (h > 0 && w > 0) {
-            const bmi = (w / ((h / 100) ** 2)).toFixed(1);
-            bmiEl.value = bmi;
-          } else {
-            bmiEl.value = '';
-          }
-        };
-        heightEl.addEventListener('input', calcBmi);
-        weightEl.addEventListener('input', calcBmi);
-      }
+[
+  {
+    "key": "age",
+    "label": "年龄",
+    "group": "个人基本信息",
+    "type": "number",
+    "unit": "岁"
+  },
+  {
+    "key": "sex",
+    "label": "性别",
+    "group": "个人基本信息",
+    "type": "select",
+    "options": [
+      "男",
+      "女"
+    ]
+  },
+  {
+    "key": "height",
+    "label": "身高",
+    "group": "个人基本信息",
+    "type": "number",
+    "unit": "cm"
+  },
+  {
+    "key": "weight",
+    "label": "体重",
+    "group": "个人基本信息",
+    "type": "number",
+    "unit": "kg"
+  },
+  {
+    "key": "hbeag",
+    "label": "乙肝e抗原",
+    "group": "检验指标",
+    "type": "select",
+    "options": [
+      "阳性",
+      "阴性",
+      "不清楚"
+    ]
+  },
+  {
+    "key": "hbsag",
+    "label": "乙肝表面抗原",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "IU/mL"
+  },
+  {
+    "key": "hbv_dna_status",
+    "label": "DNA状态",
+    "group": "检验指标",
+    "type": "select",
+    "options": [
+      "检测到",
+      "检测不到",
+      "不清楚"
+    ]
+  },
+  {
+    "key": "hbv_dna_value",
+    "label": "DNA定量",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "IU/mL",
+    "showWhen": {
+      "key": "hbv_dna_status",
+      "value": "检测到"
     }
-
-    function switchView(viewId) {
-      document.querySelectorAll('.page-container').forEach(el => el.classList.remove('active'));
-      document.getElementById(viewId).classList.add('active');
-      window.scrollTo(0, 0); 
-    }
-
-    function showProjectList() {
-      const activeProjects = allProjects.filter(p => p.status === 'active');
-      const listContainer = document.getElementById('all-projects-list');
-      if (activeProjects.length === 0) {
-        listContainer.innerHTML = '<p style="color:#666; text-align:center;">当前暂无在研项目</p>';
-      } else {
-        listContainer.innerHTML = activeProjects.map(p => `<div style="padding: 12px 0; border-bottom: 1px solid #eee;"><span style="display:inline-block; width:8px; height:8px; background:#0E5346; border-radius:50%; margin-right:8px;"></span>${p.name}</div>`).join('');
-      }
-      switchView('view-list');
-    }
-
-    document.querySelectorAll('input[name="comorbidity"]').forEach(cb => {
-      cb.addEventListener('change', function() {
-        const noneCb = document.getElementById('comorbidity-none');
-        if (this.value === '无' && this.checked) {
-          document.querySelectorAll('input[name="comorbidity"]').forEach(other => {
-            if (other.value !== '无') other.checked = false;
-          });
-        } else if (this.value !== '无' && this.checked) {
-          noneCb.checked = false;
-        }
-      });
-    });
-
-    function copyWechat(text) {
-      if (text === "未填写微信号") return;
-      var input = document.createElement("textarea");
-      input.value = text;
-      document.body.appendChild(input);
-      input.select();
-      document.execCommand("copy");
-      document.body.removeChild(input);
-      alert("微信号已复制：" + text + "\n请打开微信搜索添加");
-    }
-
-    function doMatch() {
-      try {
-        const p = {};
-        
-        const ageEl = document.getElementById('age');
-        const sexEl = document.getElementById('sex');
-        if (!ageEl || ageEl.value === "") return alert("请填写【年龄】");
-        if (!sexEl || sexEl.value === "") return alert("请选择【性别】");
-        
-        p.age = parseFloat(ageEl.value);
-        p.sex = sexEl.value;
-
-        // 收集所有的动态表单值
-        document.querySelectorAll('#dynamic-form input, #dynamic-form select').forEach(el => {
-          if (!el.id || el.id === 'age' || el.id === 'sex') return;
-          if (el.closest('.form-group').classList.contains('hide')) return; // 跳过隐藏的
-          
-          let val = el.value;
-          if (val === "") return; 
-          if (el.type === 'number') val = parseFloat(val) || 0;
-          p[el.id] = val;
-        });
-
-        // 强制确保计算出来的 BMI 进入匹配数据池
-        if (p.height > 0 && p.weight > 0) {
-          p.bmi = parseFloat((p.weight / ((p.height / 100) ** 2)).toFixed(1));
-        }
-
-        const comorbidities = Array.from(document.querySelectorAll('input[name="comorbidity"]:checked')).map(cb => cb.value);
-        if (comorbidities.length > 0) p.comorbidities = comorbidities;
-
-        const activeProjects = allProjects.filter(x => x.status === 'active');
-        let matchedHtml = '';
-        let matchCount = 0;
-
-        activeProjects.forEach(project => {
-          let isMatch = true; 
-          let isUnknown = false; 
-
-          let incRules = [], excRules = [];
-          try {
-            if (project.rules) {
-              let parsed = typeof project.rules === 'string' ? JSON.parse(project.rules) : project.rules;
-              if (parsed.include || parsed.exclude) {
-                  incRules = parsed.include || [];
-                  excRules = parsed.exclude || [];
-              } else if (Array.isArray(parsed)) {
-                  incRules = parsed;
-              }
-            }
-          } catch (e) { console.error("规则解析失败:", project.name); }
-
-          let matchedIncDesc = [], matchedExcDesc = [];
-
-          incRules.forEach(rule => {
-            const val = p[rule.field];
-            if (val === undefined) { isUnknown = true; return; }
-            if (val === '不清楚') { isUnknown = true; return; }
-            
-            let pass = true;
-            if (rule.op === 'eq' && String(val) !== String(rule.value)) pass = false;
-            if (rule.op === 'lte' && val > rule.value) pass = false;
-            if (rule.op === 'gte' && val < rule.value) pass = false;
-            if (rule.op === 'between' && (val < rule.value || val > rule.value2)) pass = false;
-            
-            if (!pass) isMatch = false;
-            if (pass && rule.desc) matchedIncDesc.push(rule.desc);
-          });
-
-          excRules.forEach(rule => {
-            const val = p[rule.field];
-            if (val === undefined) return; 
-            if (val === '不清楚') return;
-
-            let hit = false;
-            if (rule.field === 'comorbidities') {
-              if (Array.isArray(val) && val.includes(rule.value)) hit = true;
-            } else {
-              if (rule.op === 'eq' && String(val) === String(rule.value)) hit = true;
-              if (rule.op === 'lte' && val <= rule.value) hit = true;
-              if (rule.op === 'gte' && val >= rule.value) hit = true;
-              if (rule.op === 'between' && (val >= rule.value && val <= rule.value2)) hit = true;
-            }
-            
-            if (hit) isMatch = false; 
-            if (!hit && rule.desc) matchedExcDesc.push(rule.desc); 
-          });
-
-          if (isMatch) {
-            matchCount++;
-            let wechatId = project.qrCodeUrl || "未填写微信号";
-            let detailHtml = '';
-
-            if (project.fullCriteria && project.fullCriteria.trim() !== "") {
-               detailHtml = `<details style="margin-top: 16px; text-align: left; background: #fdfdfd; border: 1px solid #eee; border-radius: 8px; padding: 10px;">
-                <summary style="cursor: pointer; color: #0E5346; font-size: 14px; font-weight: bold; outline: none;">查看详细入排标准</summary>
-                <div class="criteria-box">${project.fullCriteria}</div>
-              </details>`;
-            } else if (matchedIncDesc.length > 0 || matchedExcDesc.length > 0) {
-              detailHtml += `<details style="margin-top: 16px; text-align: left; background: #fdfdfd; border: 1px solid #eee; border-radius: 8px; padding: 10px;">
-                <summary style="cursor: pointer; color: #0E5346; font-size: 14px; font-weight: bold; outline: none;">查看详细入排标准</summary>
-                <div class="criteria-box">`;
-              if (matchedIncDesc.length > 0) {
-                detailHtml += `<div class="criteria-title">✅ 您满足的入选标准：</div><ul class="criteria-list">${matchedIncDesc.map(d => `<li>${d}</li>`).join('')}</ul>`;
-              }
-              if (matchedExcDesc.length > 0) {
-                detailHtml += `<div class="criteria-title">🛡️ 您未触碰的排除标准：</div><ul class="criteria-list">${matchedExcDesc.map(d => `<li>${d}</li>`).join('')}</ul>`;
-              }
-              detailHtml += `</div></details>`;
-            }
-
-            let unknownTag = isUnknown ? `<span style="background:#ffe6e6; color:#cc0000; font-size:12px; padding:2px 6px; border-radius:4px; margin-left:8px;">需医生进一步评估</span>` : '';
-
-            matchedHtml += `
-              <div class="match-card">
-                <h3 style="color:#0E5346; margin-bottom: 8px; font-size: 18px;">${project.name} ${unknownTag}</h3>
-                <p style="font-size: 13px; color: #666; margin-bottom: 12px;">您的指标初步符合该项目。如有意愿，请联系研究医生：</p>
-                <div style="background: #F4F6F8; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 18px; font-weight: bold; color: #0E5346; letter-spacing: 1px;">${wechatId}</div>
-                <button onclick="copyWechat('${wechatId}')" style="background: #fff; color: #0E5346; border: 1px solid #0E5346; padding: 8px 24px; border-radius: 20px; font-size: 14px; cursor: pointer;">一键复制微信号</button>
-                <p style="font-size: 12px; color: #999; margin-top: 12px;">复制后，请打开微信搜索添加</p>
-                ${detailHtml}
-              </div>
-            `;
-          }
-        });
-
-        const resultList = document.getElementById('result-list');
-        if (matchCount > 0) {
-          resultList.innerHTML = matchedHtml;
-        } else {
-          resultList.innerHTML = '<div style="text-align: center; padding: 20px 0; color: #666;">基于您填写的指标，目前暂无完全符合的临床试验项目。</div>';
-        }
-        switchView('view-result');
-      } catch (err) {
-        alert("系统错误：" + err.message);
-      }
-    }
-  </script>
-</body>
-</html>
+  },
+  {
+    "key": "alt",
+    "label": "谷丙转氨酶",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "U/L"
+  },
+  {
+    "key": "tbil",
+    "label": "总胆红素",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "μmol/L"
+  },
+  {
+    "key": "alb",
+    "label": "白蛋白",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "g/L"
+  },
+  {
+    "key": "plt",
+    "label": "血小板",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "10^9/L"
+  },
+  {
+    "key": "anc",
+    "label": "中性粒细胞",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "10^9/L"
+  },
+  {
+    "key": "wbc",
+    "label": "白细胞计数",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "10^9/L"
+  },
+  {
+    "key": "hb",
+    "label": "血红蛋白",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "g/L"
+  },
+  {
+    "key": "inr",
+    "label": "凝血酶原INR",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "比值"
+  },
+  {
+    "key": "hba1c",
+    "label": "糖化血红蛋白",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "%"
+  },
+  {
+    "key": "egfr",
+    "label": "肾小球滤过率",
+    "group": "检验指标",
+    "type": "number",
+    "unit": "mL/min"
+  },
+  {
+    "key": "liver_stiffness",
+    "label": "肝硬度值",
+    "group": "影像及病理检查",
+    "type": "number",
+    "unit": "kPa"
+  },
+  {
+    "key": "qtcf",
+    "label": "心电图QTcF",
+    "group": "影像及病理检查",
+    "type": "number",
+    "unit": "ms"
+  },
+  {
+    "key": "chb_history",
+    "label": "确诊乙肝病史",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "≥6个月",
+      "<6个月"
+    ]
+  },
+  {
+    "key": "avt_status",
+    "label": "抗病毒治疗史",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "初治(从未)",
+      "经治(单药)",
+      "经治(两种)"
+    ]
+  },
+  {
+    "key": "avt_duration",
+    "label": "当前方案时长",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "<3月",
+      "3-6月",
+      "≥6月",
+      ">1年"
+    ]
+  },
+  {
+    "key": "used_nas",
+    "label": "是否用过核苷类",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "other_liver_disease",
+    "label": "合并其他肝病",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "hcc",
+    "label": "肝癌或疑似肝癌",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "cirrhosis",
+    "label": "肝硬化",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "severe_cvd",
+    "label": "严重心血管疾病",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "uncontrolled_htn",
+    "label": "未控制的高血压",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "malignancy_history",
+    "label": "5年内肿瘤史",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "severe_infection",
+    "label": "14天内严重感染",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "recent_surgery",
+    "label": "3个月内大手术",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "other_trial",
+    "label": "6个月内参加过试验",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "pregnancy",
+    "label": "妊娠或哺乳期",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "substance_abuse",
+    "label": "药物或酒精滥用史",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ]
+  },
+  {
+    "key": "BMI",
+    "label": "BMI",
+    "group": "个人基本信息",
+    "type": "number",
+    "unit": "kg/m2"
+  }
+]
