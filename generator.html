@@ -4,20 +4,21 @@
   <meta charset="UTF-8">
   <title>动态入排规则生成器</title>
   <style>
-    body { font-family: -apple-system, sans-serif; background: #f4f6f8; color: #333; padding: 20px; }
-    .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; }
-    h1 { font-size: 20px; color: #0E5346; }
+    body { font-family: -apple-system, sans-serif; background: #f4f6f8; color: #333; padding: 20px; line-height: 1.5; }
+    .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    h1 { font-size: 20px; color: #0E5346; margin-bottom: 10px; }
+    .tip { font-size: 13px; color: #666; margin-bottom: 20px; padding: 10px; background: #e6f2ef; border-radius: 6px; }
     .grid { display: flex; gap: 20px; margin-top: 20px; }
     .col { flex: 1; background: #f9f9f9; padding: 16px; border-radius: 8px; border: 1px solid #eee; }
-    .col h2 { font-size: 16px; margin-bottom: 12px; color: #0E5346; }
+    .col h2 { font-size: 16px; margin-bottom: 12px; color: #0E5346; border-bottom: 1px solid #ddd; padding-bottom: 8px; }
     .col h2.red { color: #cc0000; }
     .rule-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; background: #fff; padding: 8px; border-radius: 6px; border: 1px solid #ddd; }
-    select, input { padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
-    .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    select, input { padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; outline: none; }
+    .btn { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; }
     .btn-add { background: #e6f2ef; color: #0E5346; width: 100%; margin-bottom: 10px; }
-    .btn-del { background: #ffe6e6; color: #cc0000; }
-    .btn-gen { background: #0E5346; color: #fff; width: 100%; padding: 14px; font-size: 16px; margin-top: 20px; cursor: pointer; }
-    pre { background: #282c34; color: #abb2bf; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; }
+    .btn-del { background: #ffe6e6; color: #cc0000; padding: 8px; }
+    .btn-gen { background: #0E5346; color: #fff; width: 100%; padding: 14px; font-size: 16px; margin-top: 20px; cursor: pointer; border-radius: 8px; }
+    pre { background: #282c34; color: #abb2bf; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; max-height: 400px; }
     .result-area { margin-top: 20px; display: none; }
     .btn-copy { background: #0078d4; color: #fff; margin-top: 10px; width: 100%; padding: 12px; border-radius: 4px; border: none; cursor: pointer; font-size: 15px; font-weight: bold; }
   </style>
@@ -25,7 +26,7 @@
 <body>
 <div class="container">
   <h1>动态入排规则生成器</h1>
-  <p id="loading" style="color: red; font-size: 12px;">正在加载字段配置...</p>
+  <div class="tip">✅ 已支持多选框匹配！如果你在选择“既往病史”等多选项时，系统会自动列出选项让你选择。</div>
   
   <div class="grid">
     <div class="col">
@@ -43,21 +44,18 @@
   <button class="btn btn-gen" onclick="generateJSON()">生成完整代码</button>
 
   <div class="result-area" id="result-area">
-    <h3 style="font-size: 15px; margin-top: 10px;">👇 复制这段代码，直接粘贴到后台的【入排规则】框中</h3>
+    <h3 style="font-size: 15px; margin-top: 10px;">👇 复制这段代码，粘贴到后台的【自动匹配规则(JSON)】框中</h3>
     <pre id="json-output"></pre>
     <button class="btn-copy" onclick="copyCode()">一键复制全部代码</button>
   </div>
 </div>
 
 <script>
-  let fields = {}; // 动态加载
+  let fields = {}; 
 
-  // 启动时加载 fields.json
   fetch('fields.json?v=' + Date.now())
     .then(res => res.json())
     .then(data => {
-      document.getElementById('loading').style.display = 'none';
-      // 转换数据格式以适应生成器
       let fieldArray = Array.isArray(data) ? data : (data.fields || []);
       fieldArray.forEach(f => {
         fields[f.key] = {
@@ -67,14 +65,14 @@
         };
       });
       
-      // 加上合并疾病
-      fields['comorbidities'] = { label: "合并疾病", type: "select", options: ["高血压", "糖尿病", "冠心病", "肾脏疾病", "自身免疫病", "精神类疾病"] };
+      // 兼容：BMI自动计算
+      fields['bmi'] = { label: "BMI (自动计算)", type: "number", options: [] };
 
       addRow('include'); 
       addRow('exclude');
     })
     .catch(err => {
-      document.getElementById('loading').innerText = "加载 fields.json 失败！请确保该文件与 generator.html 在同一个文件夹下。";
+      alert("加载 fields.json 失败，请检查文件是否存在！");
     });
 
   function addRow(type) {
@@ -82,11 +80,11 @@
     const row = document.createElement('div');
     row.className = 'rule-row';
     row.innerHTML = `
-      <select class="field-select" onchange="updateRow(this)">
+      <select class="field-select" onchange="updateRow(this)" style="width: 150px;">
         ${Object.keys(fields).map(key => `<option value="${key}">${fields[key].label}</option>`).join('')}
       </select>
       <select class="op-select" onchange="updateRow(this)">
-        <option value="eq">等于</option>
+        <option value="eq">等于(=)</option>
         <option value="lte">小于等于(≤)</option>
         <option value="gte">大于等于(≥)</option>
         <option value="between">在范围之间</option>
@@ -105,7 +103,8 @@
     const fieldDef = fields[fieldKey];
     const container = row.querySelector('.input-group');
 
-    if (fieldDef.type === 'select') {
+    // 【修复核心】：兼容 select（单选）和 checkbox（多选）
+    if (fieldDef.type === 'select' || fieldDef.type === 'checkbox') {
       row.querySelector('.op-select').value = 'eq';
       row.querySelector('.op-select').disabled = true;
     } else {
@@ -113,11 +112,16 @@
     }
 
     let html = '';
-    if (fieldDef.type === 'select') {
-      html = `<select class="v1">${fieldDef.options.map(o => `<option value="${o}">${o}</option>`).join('')}</select>`;
+    // 【修复核心】：如果是多选，渲染出选项下拉框
+    if (fieldDef.type === 'select' || fieldDef.type === 'checkbox') {
+      if (fieldDef.options && fieldDef.options.length > 0) {
+        html = `<select class="v1">${fieldDef.options.map(o => `<option value="${o}">${o}</option>`).join('')}</select>`;
+      } else {
+        html = `<input type="text" class="v1" placeholder="输入文字">`;
+      }
     } else {
       if (op === 'between') {
-        html = `<input type="number" class="v1" placeholder="最小" style="width:60px">至 <input type="number" class="v2" placeholder="最大" style="width:60px">`;
+        html = `<input type="number" class="v1" placeholder="最小" style="width:60px"> ~ <input type="number" class="v2" placeholder="最大" style="width:60px">`;
       } else {
         html = `<input type="number" class="v1" placeholder="数值" style="width:80px">`;
       }
@@ -147,12 +151,15 @@
         }
         
         const label = fields[field].label;
-        if (op === 'eq') rule.desc = `${label} 为 ${val1}`;
-        if (op === 'lte') rule.desc = `${label} ≤ ${val1}`;
-        if (op === 'gte') rule.desc = `${label} ≥ ${val1}`;
-        if (op === 'between') rule.desc = `${label} 在 ${val1} 至 ${rule.value2} 之间`;
-        
-        if (field === 'comorbidities') rule.desc = `无【${val1}】`;
+        // 优化描述文本
+        if (fields[field].type === 'checkbox') {
+          rule.desc = `${label} 不包含【${val1}】`;
+        } else {
+          if (op === 'eq') rule.desc = `${label}为${val1}`;
+          if (op === 'lte') rule.desc = `${label}≤${val1}`;
+          if (op === 'gte') rule.desc = `${label}≥${val1}`;
+          if (op === 'between') rule.desc = `${label}在${val1}至${rule.value2}之间`;
+        }
 
         result.push(rule);
       }
