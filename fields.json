@@ -4,7 +4,8 @@
     "label": "年龄",
     "group": "个人基本信息",
     "type": "number",
-    "unit": "岁"
+    "unit": "岁",
+    "alwaysShow": true
   },
   {
     "key": "sex",
@@ -14,27 +15,32 @@
     "options": [
       "男",
       "女"
-    ]
+    ],
+    "alwaysShow": true
   },
   {
     "key": "height",
     "label": "身高",
     "group": "个人基本信息",
     "type": "number",
-    "unit": "cm"
+    "unit": "cm",
+    "alwaysShow": true
   },
   {
     "key": "weight",
     "label": "体重",
     "group": "个人基本信息",
     "type": "number",
-    "unit": "kg"
+    "unit": "kg",
+    "alwaysShow": true
   },
   {
     "key": "bmi",
     "label": "BMI",
     "group": "个人基本信息",
-    "type": "number"
+    "type": "number",
+    "unit": "kg/m²",
+    "alwaysShow": true
   },
   {
     "key": "zhiliao",
@@ -44,7 +50,8 @@
     "options": [
       "未治疗",
       "治疗中"
-    ]
+    ],
+    "alwaysShow": true
   },
   {
     "key": "zhiliaotiime",
@@ -77,6 +84,34 @@
     }
   },
   {
+    "key": "zhiliao2",
+    "label": "是否注射过干扰素",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ],
+    "alwaysShow": true
+  },
+  {
+    "key": "zhiliao3",
+    "label": "干扰素停药时长",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "使用中",
+      "停药<3月",
+      "停药3-6月",
+      "停药6月-1年",
+      "停药>1年"
+    ],
+    "showWhen": {
+      "key": "zhiliao2",
+      "value": "是"
+    }
+  },
+  {
     "key": "hbeag",
     "label": "HBeAg",
     "group": "检验指标",
@@ -85,16 +120,19 @@
       "阴性",
       "阳性",
       "不清楚"
-    ]
+    ],
+    "alwaysShow": true
   },
   {
     "key": "hbsag",
     "label": "HBsAg定量",
     "group": "检验指标",
-    "type": "number"
+    "type": "number",
+    "unit": "IU/mL",
+    "alwaysShow": true
   },
   {
-    "key": "hbvdna.status",
+    "key": "hbvdna_status",
     "label": "HBV DNA状态",
     "group": "检验指标",
     "type": "select",
@@ -102,15 +140,17 @@
       "未检出",
       "检出",
       "不清楚"
-    ]
+    ],
+    "alwaysShow": true
   },
   {
     "key": "hbvdna",
     "label": "HBV DNA",
     "group": "检验指标",
     "type": "number",
+    "unit": "IU/mL",
     "showWhen": {
-      "key": "hbvdna.status",
+      "key": "hbvdna_status",
       "value": "检出"
     }
   },
@@ -118,13 +158,16 @@
     "key": "alt",
     "label": "ALT",
     "group": "检验指标",
-    "type": "number"
+    "type": "number",
+    "unit": "U/L",
+    "alwaysShow": true
   },
   {
     "key": "kpa",
     "label": "肝硬度值",
     "group": "影像及病理检查",
-    "type": "number"
+    "type": "number",
+    "unit": "kPa"
   },
   {
     "key": "history",
@@ -138,7 +181,8 @@
       "中度及以上脂肪肝",
       "肝癌",
       "无"
-    ]
+    ],
+    "alwaysShow": true
   },
   {
     "key": "history2",
@@ -157,7 +201,8 @@
       "精神疾病",
       "恶性肿瘤病史",
       "无"
-    ]
+    ],
+    "alwaysShow": true
   },
   {
     "key": "history3",
@@ -167,33 +212,7 @@
     "options": [
       "是",
       "否"
-    ]
-  },
-  {
-    "key": "zhiliao2",
-    "label": "是否注射过干扰素",
-    "group": "治疗史",
-    "type": "select",
-    "options": [
-      "是",
-      "否"
-    ]
-  },
-  {
-    "key": "zhiliao3",
-    "label": "干扰素停药时长",
-    "group": "治疗史",
-    "type": "select",
-    "options": [
-      "使用中",
-      "停药<3月",
-      "停药3-6月",
-      "停药6月-1年",
-      "停药>1年"
     ],
-    "showWhen": {
-      "key": "zhiliao2",
-      "value": "是"
-    }
+    "alwaysShow": true
   }
 ]
