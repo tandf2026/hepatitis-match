@@ -47,10 +47,6 @@ content:
         label: 随访周期及分组 (选填)
         type: text
         required: false
-      - name: fullCriteria
-        label: 完整入排文字说明 (选填，前端不展示，仅后台备查)
-        type: text
-        required: false
       - name: rules
         label: 自动匹配规则(JSON)
         type: text
