@@ -32,23 +32,15 @@ content:
         type: string
         required: true
       - name: drugIntro
-        label: 药物及项目简介 (选填)
+        label: 项目简介 (选填)
         type: text
         required: false
       - name: mechanism
-        label: 药物作用机制 (选填)
-        type: text
-        required: false
-      - name: earlyData
-        label: 前期研究数据 (选填)
+        label: 药物机制与使用方法 (选填)
         type: text
         required: false
       - name: scheduleAndGrouping
-        label: 随访周期及分组 (选填)
-        type: text
-        required: false
-      - name: fullCriteria
-        label: 完整入排文字说明 (选填，前端不展示，仅后台备查)
+        label: 随访分组与患者获益 (选填)
         type: text
         required: false
       - name: rules
