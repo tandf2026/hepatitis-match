@@ -86,34 +86,6 @@
     }
   },
   {
-    "key": "zhiliao2",
-    "label": "是否注射过干扰素",
-    "group": "治疗史",
-    "type": "select",
-    "options": [
-      "是",
-      "否"
-    ],
-    "alwaysShow": true
-  },
-  {
-    "key": "zhiliao3",
-    "label": "干扰素停药时长",
-    "group": "治疗史",
-    "type": "select",
-    "options": [
-      "使用中",
-      "停药<3月",
-      "停药3-6月",
-      "停药6月-1年",
-      "停药>1年"
-    ],
-    "showWhen": {
-      "key": "zhiliao2",
-      "value": "是"
-    }
-  },
-  {
     "key": "hbeag",
     "label": "HBeAg",
     "group": "检验指标",
@@ -251,6 +223,34 @@
     "showWhen": {
       "key": "zhiliao",
       "value": "治疗中"
+    }
+  },
+  {
+    "key": "zhiliao2",
+    "label": "是否注射过干扰素",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ],
+    "alwaysShow": true
+  },
+  {
+    "key": "zhiliao3",
+    "label": "干扰素停药时长",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "使用中",
+      "停药<3月",
+      "停药3-6月",
+      "停药6月-1年",
+      "停药>1年"
+    ],
+    "showWhen": {
+      "key": "zhiliao2",
+      "value": "是"
     }
   }
 ]
