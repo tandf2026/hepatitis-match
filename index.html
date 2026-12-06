@@ -32,10 +32,12 @@
     .form-section-title { font-size: 15px; color: #0E5346; font-weight: bold; margin: 24px 0 16px 0; padding-bottom: 8px; border-bottom: 1px dashed #ddd; }
     .form-section-title:first-child { margin-top: 0; }
 
+    /* 选项平铺样式 */
     .flat-select-group { display: flex; flex-wrap: wrap; gap: 10px; }
     .flat-btn { padding: 10px 16px; background: #FAFAFA; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 14px; color: #333; cursor: pointer; transition: all 0.2s; flex: 1 1 auto; text-align: center; min-width: 80px; }
     .flat-btn.active { background: #0E5346; color: #fff; border-color: #0E5346; font-weight: 500; }
 
+    /* 多选框平铺样式 */
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; }
     .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #333; cursor: pointer; background: #FAFAFA; border: 1px solid #E0E0E0; padding: 10px 16px; border-radius: 8px; transition: all 0.2s; flex: 1 1 auto; justify-content: center; min-width: 80px; }
     .checkbox-label input { display: none; }
@@ -126,7 +128,7 @@
     function renderDynamicForm(activeProjects, fields) {
       let neededKeys = new Set(); 
       
-      // 【修复1】：只要字段是强制显示，或者配置了联动（showWhen），统统渲染出来！
+      // 只要字段是强制显示，或者配置了联动（showWhen），统统渲染出来
       fields.forEach(f => {
         if (f.alwaysShow || f.showWhen) neededKeys.add(f.key);
       });
@@ -200,6 +202,7 @@
 
       container.innerHTML = html;
       
+      // 绑定 showWhen 联动
       fields.forEach(f => {
         if (f.showWhen) {
           const depEl = document.getElementById(f.showWhen.key);
@@ -225,11 +228,11 @@
         }
       });
 
-      // 【修复2】：取消互斥才绑定事件的限制，所有多选框都绑定点击高亮
+      // 绑定多选高亮与互斥
       fields.forEach(f => {
         if (f.type === 'checkbox') {
           const checkboxes = document.querySelectorAll(`input[name="${f.key}"]`);
-          let noneCb = document.getElementById(`none_${f.key}`); // 寻找“无”或“均无”
+          let noneCb = document.getElementById(`none_${f.key}`);
 
           checkboxes.forEach(cb => {
             cb.addEventListener('change', function() {
@@ -237,7 +240,6 @@
               else this.parentElement.classList.remove('active');
 
               if (noneCb) {
-                // 如果点击的是“无/均无”
                 if (this === noneCb && this.checked) {
                   checkboxes.forEach(other => {
                     if (other !== noneCb) {
@@ -245,9 +247,7 @@
                       other.parentElement.classList.remove('active');
                     }
                   });
-                } 
-                // 如果点击的是其他选项
-                else if (this !== noneCb && this.checked) {
+                } else if (this !== noneCb && this.checked) {
                   noneCb.checked = false;
                   noneCb.parentElement.classList.remove('active');
                 }
@@ -257,6 +257,7 @@
         }
       });
 
+      // BMI 计算
       const heightEl = document.getElementById('height');
       const weightEl = document.getElementById('weight');
       const bmiEl = document.getElementById('bmi');
@@ -313,6 +314,7 @@
         p.age = parseFloat(ageEl.value);
         p.sex = sexEl.value;
 
+        // 收集单值字段
         document.querySelectorAll('#dynamic-form input:not([type="checkbox"]), #dynamic-form select').forEach(el => {
           if (!el.id || el.id === 'age' || el.id === 'sex') return;
           if (el.closest('.form-group').classList.contains('hide')) return; 
@@ -323,6 +325,7 @@
           p[el.id] = val;
         });
 
+        // 收集多选字段
         const checkboxGroups = new Set(Array.from(document.querySelectorAll('#dynamic-form input[type="checkbox"]')).map(cb => cb.name));
         checkboxGroups.forEach(name => {
           if (document.getElementById(`group_${name}`)?.classList.contains('hide')) return;
@@ -354,7 +357,7 @@
             }
           } catch (e) { console.error("规则解析失败:", project.name); }
 
-          // 严格模式
+          // 严格匹配模式（缺项或不清楚直接淘汰）
           incRules.forEach(rule => {
             const val = p[rule.field];
             if (val === undefined || val === '') { isMatch = false; return; }
@@ -391,6 +394,36 @@
             let wechatId = project.qrCodeUrl || "未填写微信号";
             let detailHtml = '';
 
+            // ========== 新增：特别提醒警告框逻辑 ==========
+            let warningHtml = '';
+            let warnMsgs = [];
+
+            // 1. 检查用药史 (history4)
+            if (p.history4 && p.history4.length > 0 && !p.history4.includes('均无')) {
+                warnMsgs.push(`近3月使用过【${p.history4.join('、')}】`);
+            }
+            // 2. 检查疫苗接种史 (history5)
+            if (p.history5 && p.history5 !== '否') {
+                warnMsgs.push(`近3月接种过疫苗`);
+            }
+            // 3. 检查是否参加过其他临床试验 (history3)
+            if (p.history3 && p.history3 !== '否') {
+                warnMsgs.push(`既往参加过乙肝药物临床试验`);
+            }
+
+            if (warnMsgs.length > 0) {
+                warningHtml = `
+                  <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 12px; margin-bottom: 16px; text-align: left;">
+                    <div style="color: #d97706; font-weight: bold; font-size: 14px; margin-bottom: 4px;">⚠️ 特别提醒</div>
+                    <div style="color: #856404; font-size: 13px; line-height: 1.5;">
+                      系统检测到您${warnMsgs.join('，')}。请务必在添加医生微信后，主动告知研究医生详细情况，以便医生评估您是否适合参加本项目。
+                    </div>
+                  </div>
+                `;
+            }
+            // =========================================
+
+            // 生成项目档案（折叠）
             let introHtml = '';
             if (project.mechanism) introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;"><strong style="color:#0E5346; font-size: 14px;">🧬 作用机制：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.mechanism}</span></div>`;
             if (project.earlyData) introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;"><strong style="color:#0E5346; font-size: 14px;">📊 前期数据：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.earlyData}</span></div>`;
@@ -406,9 +439,11 @@
                 </details>`;
             }
 
+            // 拼接最终卡片
             matchedHtml += `
               <div class="match-card">
                 <h3 style="color:#0E5346; margin-bottom: 8px; font-size: 18px;">${project.name}</h3>
+                ${warningHtml} <!-- 插入特别提醒 -->
                 <p style="font-size: 13px; color: #666; margin-bottom: 12px;">您的指标初步符合该项目。如有意愿，请联系研究医生：</p>
                 <div style="background: #F4F6F8; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 18px; font-weight: bold; color: #0E5346; letter-spacing: 1px;">${wechatId}</div>
                 <button onclick="copyWechat('${wechatId}')" style="background: #fff; color: #0E5346; border: 1px solid #0E5346; padding: 8px 24px; border-radius: 20px; font-size: 14px; cursor: pointer;">一键复制微信号</button>
