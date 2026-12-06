@@ -48,14 +48,16 @@
     "group": "治疗史",
     "type": "select",
     "options": [
-      "未治疗",
-      "治疗中"
+      "从未治疗",
+      "治疗中",
+      "已停药>6月",
+      "已停药>1年"
     ],
     "alwaysShow": true
   },
   {
     "key": "zhiliaotiime",
-    "label": "治疗时长",
+    "label": "总治疗时长",
     "group": "治疗史",
     "type": "select",
     "options": [
@@ -64,7 +66,6 @@
       "6月-1年",
       ">1年"
     ],
-    "alwaysShow": true,
     "showWhen": {
       "key": "zhiliao",
       "value": "治疗中"
@@ -72,14 +73,13 @@
   },
   {
     "key": "drug",
-    "label": "治疗药物",
+    "label": "当前治疗药物",
     "group": "治疗史",
     "type": "select",
     "options": [
       "单药",
       "双药"
     ],
-    "alwaysShow": true,
     "showWhen": {
       "key": "zhiliao",
       "value": "治疗中"
@@ -108,7 +108,6 @@
       "停药6月-1年",
       "停药>1年"
     ],
-    "alwaysShow": true,
     "showWhen": {
       "key": "zhiliao2",
       "value": "是"
@@ -152,27 +151,17 @@
     "group": "检验指标",
     "type": "number",
     "unit": "IU/mL",
-    "alwaysShow": true,
     "showWhen": {
       "key": "hbvdna_status",
       "value": "检出"
     }
   },
   {
-    "key": "alt",
-    "label": "ALT",
-    "group": "检验指标",
-    "type": "number",
-    "unit": "U/L",
-    "alwaysShow": true
-  },
-  {
     "key": "kpa",
-    "label": "肝硬度值",
+    "label": "6月内肝硬度值最高的一次",
     "group": "影像及病理检查",
     "type": "number",
-    "unit": "kPa",
-    "alwaysShow": true
+    "unit": "kPa"
   },
   {
     "key": "history",
@@ -181,9 +170,12 @@
     "type": "checkbox",
     "options": [
       "肝硬化",
+      "肝硬化伴腹水/食管静脉曲张",
+      "药物性肝损",
       "酒精性肝病",
       "自身免疫性肝病",
-      "中度及以上脂肪肝",
+      "中度脂肪肝",
+      "重度脂肪肝",
       "肝癌",
       "无"
     ],
@@ -197,9 +189,10 @@
     "options": [
       "哮喘",
       "肾病综合征",
+      "严重骨病",
       "自身免疫性疾病",
-      "高血压",
-      "糖尿病",
+      "控制不佳的高血压",
+      "控制不佳的糖尿病",
       "心衰",
       "心绞痛",
       "脑卒中",
@@ -219,5 +212,45 @@
       "否"
     ],
     "alwaysShow": true
+  },
+  {
+    "key": "history4",
+    "label": "3月内是否服用以下药物",
+    "group": "病史及排除项",
+    "type": "checkbox",
+    "options": [
+      "保肝药",
+      "激素",
+      "免疫抑制药物",
+      "均无"
+    ],
+    "alwaysShow": true
+  },
+  {
+    "key": "history5",
+    "label": "近3月是否接种过疫苗",
+    "group": "病史及排除项",
+    "type": "select",
+    "options": [
+      "是",
+      "否"
+    ],
+    "alwaysShow": true
+  },
+  {
+    "key": "zhiliaotiime2",
+    "label": "当前药物治疗时长（药物未变更时长）",
+    "group": "治疗史",
+    "type": "select",
+    "options": [
+      "<3月",
+      "3-6月",
+      "6月-1年",
+      ">1年"
+    ],
+    "showWhen": {
+      "key": "zhiliao",
+      "value": "治疗中"
+    }
   }
 ]
