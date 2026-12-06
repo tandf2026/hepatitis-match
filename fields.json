@@ -238,7 +238,7 @@
     "alwaysShow": true
   },
   {
-    "key": "zhiliaotiime2",
+    "key": "zhiliaotiime1",
     "label": "当前药物治疗时长（药物未变更时长）",
     "group": "治疗史",
     "type": "select",
