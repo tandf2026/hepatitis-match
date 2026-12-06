@@ -8,14 +8,6 @@ content:
     type: file
     path: projects.json
     list: true
-      - name: projects
-    label: 项目管理
-    type: file
-    path: projects.json
-    list: true
-    identifier: name   # <--- 加上这一行，告诉系统用“项目名称”当标题
-    fields:
-      - name: id
     fields:
       - name: id
         label: 项目ID
@@ -53,6 +45,10 @@ content:
         required: false
       - name: scheduleAndGrouping
         label: 随访周期及分组 (选填)
+        type: text
+        required: false
+      - name: fullCriteria
+        label: 完整入排文字说明 (选填，前端不展示，仅后台备查)
         type: text
         required: false
       - name: rules
