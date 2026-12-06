@@ -1,4 +1,9 @@
 # hepatitis-match
+**1、字段库可视化生成器：https://tandf2026.github.io/hepatitis-match/maker.html
+项目涉及到的所有字段，必须把所有字段都加上，包括联动展开的指标。完善好之后代码粘贴到 fields.json。
+2、动态入排规则生成器：https://tandf2026.github.io/hepatitis-match/generator.html
+每一个项目的详细入排标准，生成代码后粘贴到Pages CMS后台里。**
+
 一、 给患者用的（前台核心）
 1. index.html（患者端页面）
 作用：这就是患者打开网页看到的界面。
