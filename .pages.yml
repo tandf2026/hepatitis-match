@@ -3,7 +3,6 @@ media:
   output: "/images"
 
 content:
-  # 1. 项目管理
   - name: projects
     label: 项目管理
     type: file
@@ -25,58 +24,34 @@ content:
           values:
             - active
             - suspended
+            - ended
         default: active
         required: true
       - name: qrCodeUrl
         label: 研究者微信号
         type: string
         required: true
+      - name: drugIntro
+        label: 药物及项目简介 (选填)
+        type: text
+        required: false
+      - name: mechanism
+        label: 药物作用机制 (选填)
+        type: text
+        required: false
+      - name: earlyData
+        label: 前期研究数据 (选填)
+        type: text
+        required: false
+      - name: scheduleAndGrouping
+        label: 随访周期及分组 (选填)
+        type: text
+        required: false
       - name: fullCriteria
-        label: 完整入排文字说明(选填)
+        label: 完整入排文字说明 (选填，前端不展示，仅后台备查)
         type: text
         required: false
       - name: rules
         label: 自动匹配规则(JSON)
         type: text
         required: true
-
-  # 2. 患者填写字段管理
-  - name: fields
-    label: 患者表单字段管理
-    type: file
-    path: fields.json
-    list: true
-    fields:
-      - name: key
-        label: 字段标识(英文)
-        type: string
-        required: true
-      - name: label
-        label: 显示名称(中文)
-        type: string
-        required: true
-      - name: type
-        label: 类型(number/select)
-        type: select
-        options:
-          values:
-            - number
-            - select
-        required: true
-      - name: unit
-        label: 单位(选填)
-        type: string
-        required: false
-      - name: options
-        label: 选项列表(仅select填，逗号隔开)
-        type: text
-        required: false
-      - name: required
-        label: 是否必填
-        type: boolean
-        required: true
-      - name: dependsOn
-        label: 联动逻辑(高级选填)
-        type: text
-        required: false
-        description: "如：{ \"field\": \"hbv_dna_status\", \"value\": \"检测到\" }"
