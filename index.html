@@ -126,8 +126,9 @@
     function renderDynamicForm(activeProjects, fields) {
       let neededKeys = new Set(); 
       
+      // 【修复1】：只要字段是强制显示，或者配置了联动（showWhen），统统渲染出来！
       fields.forEach(f => {
-        if (f.alwaysShow) neededKeys.add(f.key);
+        if (f.alwaysShow || f.showWhen) neededKeys.add(f.key);
       });
 
       activeProjects.forEach(p => {
@@ -187,7 +188,8 @@
           } else if (f.type === 'checkbox') {
             html += `<div class="checkbox-group">`;
             f.options.forEach(opt => {
-              let idStr = opt === "无" ? `id="none_${f.key}"` : "";
+              // 兼容“无”、“均无”作为互斥选项
+              let idStr = (opt === "无" || opt === "均无") ? `id="none_${f.key}"` : "";
               html += `<label class="checkbox-label"><input type="checkbox" name="${f.key}" value="${opt}" ${idStr}> <span>${opt}</span></label>`;
             });
             html += `</div>`;
@@ -223,30 +225,35 @@
         }
       });
 
+      // 【修复2】：取消互斥才绑定事件的限制，所有多选框都绑定点击高亮
       fields.forEach(f => {
         if (f.type === 'checkbox') {
-          const noneCb = document.getElementById(`none_${f.key}`);
-          if (noneCb) {
-            const checkboxes = document.querySelectorAll(`input[name="${f.key}"]`);
-            checkboxes.forEach(cb => {
-              cb.addEventListener('change', function() {
-                if (this.checked) this.parentElement.classList.add('active');
-                else this.parentElement.classList.remove('active');
+          const checkboxes = document.querySelectorAll(`input[name="${f.key}"]`);
+          let noneCb = document.getElementById(`none_${f.key}`); // 寻找“无”或“均无”
 
-                if (this.value === '无' && this.checked) {
+          checkboxes.forEach(cb => {
+            cb.addEventListener('change', function() {
+              if (this.checked) this.parentElement.classList.add('active');
+              else this.parentElement.classList.remove('active');
+
+              if (noneCb) {
+                // 如果点击的是“无/均无”
+                if (this === noneCb && this.checked) {
                   checkboxes.forEach(other => {
-                    if (other.value !== '无') {
+                    if (other !== noneCb) {
                       other.checked = false;
                       other.parentElement.classList.remove('active');
                     }
                   });
-                } else if (this.value !== '无' && this.checked) {
+                } 
+                // 如果点击的是其他选项
+                else if (this !== noneCb && this.checked) {
                   noneCb.checked = false;
                   noneCb.parentElement.classList.remove('active');
                 }
-              });
+              }
             });
-          }
+          });
         }
       });
 
@@ -384,7 +391,6 @@
             let wechatId = project.qrCodeUrl || "未填写微信号";
             let detailHtml = '';
 
-            // 只生成“详细档案”
             let introHtml = '';
             if (project.mechanism) introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;"><strong style="color:#0E5346; font-size: 14px;">🧬 作用机制：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.mechanism}</span></div>`;
             if (project.earlyData) introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;"><strong style="color:#0E5346; font-size: 14px;">📊 前期数据：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.earlyData}</span></div>`;
