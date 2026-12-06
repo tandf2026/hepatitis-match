@@ -420,12 +420,31 @@
             let detailHtml = '';
 
             // 生成项目档案（折叠）
-            let introHtml = '';
-            if (project.mechanism) introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;"><strong style="color:#0E5346; font-size: 14px;">🧬 作用机制：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.mechanism}</span></div>`;
-            if (project.earlyData) introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;"><strong style="color:#0E5346; font-size: 14px;">📊 前期数据：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.earlyData}</span></div>`;
-            if (project.scheduleAndGrouping) introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;"><strong style="color:#0E5346; font-size: 14px;">🗓️ 随访周期及分组：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.scheduleAndGrouping}</span></div>`;
-            if (project.drugIntro) introHtml += `<div style="margin-bottom: 12px;"><strong style="color:#0E5346; font-size: 14px;">💊 药物简介：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.drugIntro}</span></div>`;
-
+                       let introHtml = '';
+            
+            // 1. 项目简介
+            if (project.drugIntro) {
+                introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;">
+                    <strong style="color:#0E5346; font-size: 14px;">1. 项目简介</strong><br>
+                    <span style="color:#555; margin-top: 4px; display: block; white-space: pre-wrap; line-height: 1.6;">${project.drugIntro}</span>
+                </div>`;
+            }
+            
+            // 2. 药物机制与使用方法
+            if (project.mechanism) {
+                introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;">
+                    <strong style="color:#0E5346; font-size: 14px;">2. 药物机制与使用方法</strong><br>
+                    <span style="color:#555; margin-top: 4px; display: block; white-space: pre-wrap; line-height: 1.6;">${project.mechanism}</span>
+                </div>`;
+            }
+            
+            // 3. 随访分组与患者获益
+            if (project.scheduleAndGrouping) {
+                introHtml += `<div style="margin-bottom: 12px;">
+                    <strong style="color:#0E5346; font-size: 14px;">3. 随访分组与患者获益</strong><br>
+                    <span style="color:#555; margin-top: 4px; display: block; white-space: pre-wrap; line-height: 1.6;">${project.scheduleAndGrouping}</span>
+                </div>`;
+            }
             if (introHtml !== '') {
                 detailHtml += `<details style="margin-top: 16px; text-align: left; background: #fffaf0; border: 1px solid #f6e0b5; border-radius: 8px; padding: 12px;">
                     <summary style="cursor: pointer; color: #d97706; font-size: 15px; font-weight: bold; outline: none; list-style: none;">👉 点击查看《项目详细档案》</summary>
