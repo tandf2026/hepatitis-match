@@ -8,6 +8,14 @@ content:
     type: file
     path: projects.json
     list: true
+      - name: projects
+    label: 项目管理
+    type: file
+    path: projects.json
+    list: true
+    identifier: name   # <--- 加上这一行，告诉系统用“项目名称”当标题
+    fields:
+      - name: id
     fields:
       - name: id
         label: 项目ID
