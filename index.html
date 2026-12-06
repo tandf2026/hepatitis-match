@@ -190,7 +190,6 @@
           } else if (f.type === 'checkbox') {
             html += `<div class="checkbox-group">`;
             f.options.forEach(opt => {
-              // 兼容“无”、“均无”作为互斥选项
               let idStr = (opt === "无" || opt === "均无") ? `id="none_${f.key}"` : "";
               html += `<label class="checkbox-label"><input type="checkbox" name="${f.key}" value="${opt}" ${idStr}> <span>${opt}</span></label>`;
             });
@@ -337,6 +336,32 @@
           p.bmi = parseFloat((p.weight / ((p.height / 100) ** 2)).toFixed(1));
         }
 
+        // ========== 全局警告框逻辑（提前计算） ==========
+        let globalWarningHtml = '';
+        let warnMsgs = [];
+
+        if (p.history4 && p.history4.length > 0 && !p.history4.includes('均无')) {
+            warnMsgs.push(`近3月使用过【${p.history4.join('、')}】`);
+        }
+        if (p.history5 && p.history5 !== '否') {
+            warnMsgs.push(`近3月接种过疫苗`);
+        }
+        if (p.history3 && p.history3 !== '否') {
+            warnMsgs.push(`既往参加过乙肝药物临床试验`);
+        }
+
+        if (warnMsgs.length > 0) {
+            globalWarningHtml = `
+              <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 16px; margin-bottom: 20px; text-align: left; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.1);">
+                <div style="color: #d97706; font-weight: bold; font-size: 15px; margin-bottom: 6px;">⚠️ 特别提醒</div>
+                <div style="color: #856404; font-size: 14px; line-height: 1.6;">
+                  系统检测到您${warnMsgs.join('，')}。请务必在添加医生微信后，主动告知研究医生详细情况，以便医生评估您是否适合参加本项目。
+                </div>
+              </div>
+            `;
+        }
+        // =========================================
+
         const activeProjects = allProjects.filter(x => x.status === 'active');
         let matchedHtml = '';
         let matchCount = 0;
@@ -394,35 +419,6 @@
             let wechatId = project.qrCodeUrl || "未填写微信号";
             let detailHtml = '';
 
-            // ========== 新增：特别提醒警告框逻辑 ==========
-            let warningHtml = '';
-            let warnMsgs = [];
-
-            // 1. 检查用药史 (history4)
-            if (p.history4 && p.history4.length > 0 && !p.history4.includes('均无')) {
-                warnMsgs.push(`近3月使用过【${p.history4.join('、')}】`);
-            }
-            // 2. 检查疫苗接种史 (history5)
-            if (p.history5 && p.history5 !== '否') {
-                warnMsgs.push(`近3月接种过疫苗`);
-            }
-            // 3. 检查是否参加过其他临床试验 (history3)
-            if (p.history3 && p.history3 !== '否') {
-                warnMsgs.push(`既往参加过乙肝药物临床试验`);
-            }
-
-            if (warnMsgs.length > 0) {
-                warningHtml = `
-                  <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 12px; margin-bottom: 16px; text-align: left;">
-                    <div style="color: #d97706; font-weight: bold; font-size: 14px; margin-bottom: 4px;">⚠️ 特别提醒</div>
-                    <div style="color: #856404; font-size: 13px; line-height: 1.5;">
-                      系统检测到您${warnMsgs.join('，')}。请务必在添加医生微信后，主动告知研究医生详细情况，以便医生评估您是否适合参加本项目。
-                    </div>
-                  </div>
-                `;
-            }
-            // =========================================
-
             // 生成项目档案（折叠）
             let introHtml = '';
             if (project.mechanism) introHtml += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #eee;"><strong style="color:#0E5346; font-size: 14px;">🧬 作用机制：</strong><br><span style="color:#555; margin-top: 4px; display: block;">${project.mechanism}</span></div>`;
@@ -439,11 +435,9 @@
                 </details>`;
             }
 
-            // 拼接最终卡片
             matchedHtml += `
               <div class="match-card">
                 <h3 style="color:#0E5346; margin-bottom: 8px; font-size: 18px;">${project.name}</h3>
-                ${warningHtml} <!-- 插入特别提醒 -->
                 <p style="font-size: 13px; color: #666; margin-bottom: 12px;">您的指标初步符合该项目。如有意愿，请联系研究医生：</p>
                 <div style="background: #F4F6F8; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 18px; font-weight: bold; color: #0E5346; letter-spacing: 1px;">${wechatId}</div>
                 <button onclick="copyWechat('${wechatId}')" style="background: #fff; color: #0E5346; border: 1px solid #0E5346; padding: 8px 24px; border-radius: 20px; font-size: 14px; cursor: pointer;">一键复制微信号</button>
@@ -456,7 +450,8 @@
 
         const resultList = document.getElementById('result-list');
         if (matchCount > 0) {
-          resultList.innerHTML = matchedHtml;
+          // 把全局警告框拼接到列表最前面，只显示一次
+          resultList.innerHTML = globalWarningHtml + matchedHtml;
         } else {
           resultList.innerHTML = '<div style="text-align: center; padding: 20px 0; color: #666;">基于您填写的指标，目前暂无完全符合的临床试验项目。</div>';
         }
